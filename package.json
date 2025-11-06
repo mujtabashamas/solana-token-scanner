@@ -1,0 +1,35 @@
+{
+  "name": "@app/token-scanner",
+  "version": "1.0.0",
+  "description": "Modular token scanner for Solana blockchain analysis - detects bundles, analyzes holders, tracks early buyers, and more",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node examples/test-scanner.js"
+  },
+  "keywords": [
+    "solana",
+    "token",
+    "scanner",
+    "bundle-detection",
+    "blockchain-analysis",
+    "crypto",
+    "wallet-analysis"
+  ],
+  "author": "APP",
+  "license": "MIT",
+  "dependencies": {
+    "@solana-tracker/data-api": "^1.0.0",
+    "@solana/web3.js": "^1.87.6"
+  },
+  "devDependencies": {
+    "dotenv": "^16.3.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/app/token-scanner"
+  }
+}
+
