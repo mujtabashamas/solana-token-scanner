@@ -52,16 +52,7 @@ const assert = (cond, msg) => {
   const stats = await getHolderStats(holders);
 
   // Print a small summary for visibility
-  const sample = holders.slice(0, Math.min(5, holders.length)).map(
-    ({ wallet, holding, held, holdingPercent, currentValue, rank }) => ({
-      wallet,
-      holding,
-      held,
-      holdingPercent,
-      currentValue,
-      rank,
-    })
-  );
+  const sample = holders.slice(0, Math.min(5, holders.length));
   console.log("[LIVE TEST] Sample holders:", sample);
   console.log("[LIVE TEST] Stats:", stats);
 
