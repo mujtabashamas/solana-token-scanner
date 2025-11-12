@@ -36,8 +36,10 @@
  *     totalBoughtValue: 50000,
  *     totalSold: 4,
  *     totalSoldValue: 20000,
- *     totalHeld: 7,
- *     totalHeldValue: 35000
+ *     totalHeld: 8,
+ *     totalHeldValue: 40000,
+ *     totalHolding: 7,
+ *     totalHoldingValue: 35000
  *   }
  * }
  */
@@ -49,7 +51,7 @@ const {
   classifyWallet,
 } = require("../utils/wallet-analyzer");
 
-const client = new Client(CONFIG.SOL_TRACKER_API_KEY);
+const solanaTrackerClient = new Client({ apiKey: CONFIG.SOL_TRACKER_API_KEY });
 
 async function getEarlyBuyers(tokenAddress, limit = null) {
   const effectiveLimit = limit || CONFIG.LIMITS.EARLY_BUYERS;
@@ -57,7 +59,7 @@ async function getEarlyBuyers(tokenAddress, limit = null) {
   try {
     console.log(`[early-buyers] Fetching early buyers for ${tokenAddress}`);
 
-    const earlyBuyers = await client.getFirstBuyers(tokenAddress);
+    const earlyBuyers = await fetchFirstBuyers(tokenAddress);
 
     if (!earlyBuyers || !Array.isArray(earlyBuyers)) {
       console.log(
@@ -66,9 +68,9 @@ async function getEarlyBuyers(tokenAddress, limit = null) {
       return createEmptyEarlyBuyerData();
     }
 
-    const buyers = earlyBuyers
-      .map((buyer) => processBuyerData(buyer))
-      .slice(0, effectiveLimit);
+    let buyers = earlyBuyers
+      .slice(0, effectiveLimit)
+      .map((buyer) => processBuyerData(buyer));
 
     const stats = calculateEarlyBuyerStats(buyers);
 
@@ -91,10 +93,10 @@ async function getEarlyBuyers(tokenAddress, limit = null) {
 }
 
 function processBuyerData(buyer) {
-  const held = Number(buyer.held || buyer.holding || buyer.currentHolding || 0);
-  const sold = Number(buyer.sold || buyer.totalSold || 0);
-  const holding = Number(buyer.holding || held);
-  const firstBuyAmount = buyer.firstBuy?.amount || buyer.firstBuyAmount || 0;
+  const held = Number(buyer.held || 0);
+  const sold = Number(buyer.sold || 0);
+  const holding = Number(buyer.holding || 0);
+  const firstBuyAmount = Number(buyer.first_buy.amount || 0);
 
   const status = determineStatus(held, sold, holding, firstBuyAmount);
 
@@ -103,26 +105,26 @@ function processBuyerData(buyer) {
   const classification = classifyWallet(buyer);
 
   return {
-    wallet: buyer.wallet || buyer.address,
+    wallet: buyer.wallet,
     firstBuy: {
-      amount: Number(firstBuyAmount),
-      price: Number(buyer.firstBuy?.price || buyer.firstBuyPrice || 0),
-      timestamp: buyer.firstBuy?.timestamp || buyer.firstBuyTime || null,
-      txHash: buyer.firstBuy?.txHash || buyer.firstBuyTx || null,
+      amount: firstBuyAmount,
+      price: Number(buyer.first_buy?.volume_usd || 0),
+      timestamp: buyer.first_buy?.time || buyer.first_buy_time || null,
+      txHash: buyer.first_buy?.signature || null,
     },
     held,
     sold,
     holding,
-    totalInvested: Number(buyer.totalInvested || buyer.invested || 0),
-    soldUsd: Number(buyer.soldUsd || buyer.soldValue || 0),
-    currentValue: Number(buyer.currentValue || buyer.holdingValue || 0),
+    totalInvested: Number(buyer.total_invested || 0),
+    soldUsd: Number(buyer.sold_usd || 0),
+    currentValue: Number(buyer.current_value || 0),
     status,
     // Enhanced with utility functions
     ...profitability,
     walletType: classification,
-    buyCount: buyer.buyCount || buyer.totalBuys || 0,
-    sellCount: buyer.sellCount || buyer.totalSells || 0,
-    lastActivity: buyer.lastActivity || buyer.lastTrade || null,
+    buyCount: buyer.buy_transactions || 0,
+    sellCount: buyer.sell_transactions || 0,
+    lastActivity: buyer.last_transaction_time || null,
   };
 }
 
@@ -153,6 +155,8 @@ function calculateEarlyBuyerStats(buyers) {
       totalSoldValue: 0,
       totalHeld: 0,
       totalHeldValue: 0,
+      totalHolding: 0,
+      totalHoldingValue: 0,
     };
   }
 
@@ -167,6 +171,8 @@ function calculateEarlyBuyerStats(buyers) {
     totalSoldValue: 0,
     totalHeld: 0,
     totalHeldValue: 0,
+    totalHolding: 0,
+    totalHoldingValue: 0,
   };
 
   buyers.forEach((buyer) => {
@@ -178,14 +184,20 @@ function calculateEarlyBuyerStats(buyers) {
       stats.totalSoldValue += buyer.soldUsd;
     }
 
+    if (buyer.holding > 0) {
+      stats.totalHolding++;
+      stats.totalHoldingValue += buyer.currentValue;
+    }
+
     if (buyer.held > 0) {
       stats.totalHeld++;
-      stats.totalHeldValue += buyer.currentValue;
+      stats.totalHeldValue += buyer.held;
     }
   });
 
   stats.totalBoughtValue = Number(stats.totalBoughtValue.toFixed(2));
   stats.totalSoldValue = Number(stats.totalSoldValue.toFixed(2));
+  stats.totalHoldingValue = Number(stats.totalHoldingValue.toFixed(2));
   stats.totalHeldValue = Number(stats.totalHeldValue.toFixed(2));
 
   return stats;
@@ -203,16 +215,27 @@ function createEmptyEarlyBuyerData() {
       totalBoughtValue: 0,
       totalSold: 0,
       totalSoldValue: 0,
-      totalHeld: 0,
-      totalHeldValue: 0,
+      totalHolding: 0,
+      totalHoldingValue: 0,
     },
     analyzed_at: new Date(),
   };
 }
 
+async function fetchFirstBuyers(tokenAddress) {
+  try {
+    const res = await solanaTrackerClient.getFirstBuyers(tokenAddress);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.buyers)) return res.buyers;
+    return [];
+  } catch (e) {
+    console.error("[early-buyers] getFirstBuyers error:", e.message);
+    return [];
+  }
+}
+
 module.exports = {
   getEarlyBuyers,
-  processBuyerData,
   calculateEarlyBuyerStats,
   determineStatus,
 };
