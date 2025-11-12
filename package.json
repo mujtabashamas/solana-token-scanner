@@ -18,7 +18,7 @@
   "author": "APP",
   "license": "MIT",
   "dependencies": {
-    "@solana-tracker/data-api": "^1.0.0",
+    "@solana-tracker/data-api": "^0.1.5",
     "@solana/web3.js": "^1.87.6"
   },
   "devDependencies": {
