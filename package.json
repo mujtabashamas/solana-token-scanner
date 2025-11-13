@@ -4,7 +4,9 @@
   "description": "Modular token scanner for Solana blockchain analysis - detects bundles, analyzes holders, tracks early buyers, and more",
   "main": "src/index.js",
   "scripts": {
-    "test": "node examples/test-scanner.js"
+    "test": "node examples/test-scanner.js",
+    "test:unit": "node tests/top-holders.test.js",
+    "test:live": "node tests/top-holders.live.test.js"
   },
   "keywords": [
     "solana",
