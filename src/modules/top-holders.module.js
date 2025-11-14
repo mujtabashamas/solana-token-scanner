@@ -31,6 +31,51 @@ const {
 
 const solanaTrackerClient = new Client({ apiKey: CONFIG.SOL_TRACKER_API_KEY });
 
+/**
+ * Top Holders types
+ *
+ * @typedef {Object} HolderRecord
+ * @property {string} wallet
+ * @property {number} holding
+ * @property {number} held
+ * @property {number} realized
+ * @property {number} totalInvested
+ * @property {number} holdingPercent
+ * @property {number} currentValue
+ * @property {number} sold
+ * @property {number} rank
+ * @property {number} [avgBuyPrice]
+ * @property {number} [avgSellPrice]
+ * @property {number} [buyVolume]
+ * @property {number} [sellVolume]
+ * @property {string|Date|null} [lastTradeTime]
+ * @property {number} [roi]
+ * @property {number} [pnl]
+ * @property {string} [walletType]
+ * @property {number} [riskScore]
+ * @property {string} [tradingPattern]
+ * @property {string} [tradingFrequency]
+ */
+
+/**
+ * @typedef {Object} HoldersAnalytics
+ * @property {number} totalHolders
+ * @property {number} totalHolding
+ * @property {number} totalHeld
+ * @property {number} totalInvested
+ * @property {number} totalRealized
+ * @property {number} totalSold
+ * @property {number} averageHolding
+ * @property {number} averageInvestment
+ */
+
+/**
+ * @typedef {Object} TopHoldersResult
+ * @property {HolderRecord[]} holders
+ * @property {HoldersAnalytics} analytics
+ * @property {Date} analyzed_at
+ */
+
 async function fetchTokenHolders(tokenAddress) {
   try {
     const res = await solanaTrackerClient.getTokenHolders(tokenAddress);
@@ -43,6 +88,12 @@ async function fetchTokenHolders(tokenAddress) {
   }
 }
 
+/**
+ * Retrieve top holders for a token and compute analytics.
+ * @param {string} tokenAddress
+ * @param {number|null} [limit]
+ * @returns {Promise<TopHoldersResult|{holders: HolderRecord[], analytics: HoldersAnalytics, analyzed_at: Date} | {holders: [], analytics: HoldersAnalytics, analyzed_at: Date}>}
+ */
 async function getTopHolders(tokenAddress, limit = null) {
   const effectiveLimit = limit || CONFIG.LIMITS.TOP_HOLDERS;
 
@@ -53,7 +104,11 @@ async function getTopHolders(tokenAddress, limit = null) {
 
     if (!apiHolders || !Array.isArray(apiHolders) || apiHolders.length === 0) {
       console.log(`[top-holders] No holder data available for ${tokenAddress}`);
-      return [];
+      return {
+        holders: [],
+        analytics: getHolderStats([]),
+        analyzed_at: new Date(),
+      };
     }
 
     let processedHolders = apiHolders
@@ -67,13 +122,21 @@ async function getTopHolders(tokenAddress, limit = null) {
       `[top-holders] Retrieved ${processedHolders.length} top holders for ${tokenAddress}`
     );
 
-    return processedHolders;
+    return {
+      holders: processedHolders,
+      analytics: getHolderStats(processedHolders),
+      analyzed_at: new Date(),
+    };
   } catch (error) {
     console.error(
       `[top-holders] Error fetching top holders for ${tokenAddress}:`,
       error
     );
-    return [];
+    return {
+      holders: [],
+      analytics: getHolderStats([]),
+      analyzed_at: new Date(),
+    };
   }
 }
 
