@@ -20,17 +20,21 @@ const assert = (cond, msg) => {
     `[LIVE TEST] Fetching top holders for ${tokenMint} (limit=${limit})...`
   );
 
-  const holders = await getTopHolders(tokenMint, limit);
 
-  // Basic structure assertions
-  assert(holders && typeof holders === "object", "holders should be an object (array)");
-  assert(Array.isArray(holders), "holders should be an array");
 
-  // Expect at least 1 holder for a popular token like WIF
-  assert(holders.length >= 1, "holders should not be empty");
 
-  // Validate first holder shape
-  const h = holders[0];
+    const result = await getTopHolders(tokenMint, limit);
+
+    // Basic structure assertions
+    assert(result && typeof result === "object", "result should be an object");
+    assert(Array.isArray(result.holders), "result.holders should be an array");
+    assert(result.analytics && typeof result.analytics === "object", "result.analytics should be an object");
+
+    // Expect at least 1 holder for a popular token like WIF
+    assert(result.holders.length >= 1, "holders should not be empty");
+
+    // Validate first holder shape
+    const h = result.holders[0];
   assert(
     typeof h.wallet === "string" && h.wallet.length > 20,
     "holder.wallet invalid"
@@ -49,12 +53,13 @@ const assert = (cond, msg) => {
     "holder.rank should be a positive number"
   );
 
-  const stats = await getHolderStats(holders);
+    const stats = await getHolderStats(result.holders);
 
   // Print a small summary for visibility
-  const sample = holders.slice(0, Math.min(5, holders.length));
+    const sample = result.holders.slice(0, Math.min(5, result.holders.length));
   console.log("[LIVE TEST] Sample holders:", sample);
-  console.log("[LIVE TEST] Stats:", stats);
+    console.log("[LIVE TEST] Analytics (module):", result.analytics);
+    console.log("[LIVE TEST] Stats (recomputed):", stats);
 
   console.log("Top Holders live integration test: PASS");
 })().catch((e) => {

@@ -25,7 +25,7 @@ const assert = (cond, msg) => {
   // Basic structure assertions
   assert(result && typeof result === "object", "result should be an object");
   assert(Array.isArray(result.buyers), "result.buyers should be an array");
-  assert(result.stats && typeof result.stats === "object", "result.stats should be an object");
+  assert(result.analytics && typeof result.analytics === "object", "result.analytics should be an object");
 
   // If API returns empty buyers (e.g., upstream error or no data), skip rather than fail
   if (result.buyers.length === 0) {
@@ -49,7 +49,7 @@ const assert = (cond, msg) => {
   // Print a small sample for visibility
   const sample = result.buyers.slice(0, Math.min(5, result.buyers.length));
   console.log("[LIVE TEST] Sample early buyers:", sample);
-  console.log("[LIVE TEST] Stats:", result.stats);
+  console.log("[LIVE TEST] Analytics:", result.analytics);
 
   console.log("Early Buyers live integration test: PASS");
 })().catch((e) => {

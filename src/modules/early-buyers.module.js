@@ -53,6 +53,56 @@ const {
 
 const solanaTrackerClient = new Client({ apiKey: CONFIG.SOL_TRACKER_API_KEY });
 
+/**
+ * Early Buyers types
+ *
+ * @typedef {Object} EarlyBuyerRecord
+ * @property {string} wallet
+ * @property {{ amount: number, price: number, timestamp: string|Date|null, txHash: string|null }} firstBuy
+ * @property {number} held
+ * @property {number} sold
+ * @property {number} holding
+ * @property {number} totalInvested
+ * @property {number} soldUsd
+ * @property {number} currentValue
+ * @property {('hold'|'soldPart'|'gotMore'|'sellAll')} status
+ * @property {number} [roi]
+ * @property {number} [pnl]
+ * @property {string} [walletType]
+ * @property {number} [buyCount]
+ * @property {number} [sellCount]
+ * @property {string|Date|null} [lastActivity]
+ */
+
+/**
+ * @typedef {Object} EarlyBuyersAnalytics
+ * @property {number} hold
+ * @property {number} soldPart
+ * @property {number} gotMore
+ * @property {number} sellAll
+ * @property {number} totalBought
+ * @property {number} totalBoughtValue
+ * @property {number} totalSold
+ * @property {number} totalSoldValue
+ * @property {number} totalHeld
+ * @property {number} totalHeldValue
+ * @property {number} totalHolding
+ * @property {number} totalHoldingValue
+ */
+
+/**
+ * @typedef {Object} EarlyBuyersResult
+ * @property {EarlyBuyerRecord[]} buyers
+ * @property {EarlyBuyersAnalytics} analytics
+ * @property {Date} analyzed_at
+ */
+
+/**
+ * Retrieve early buyers for a token and aggregate analytics.
+ * @param {string} tokenAddress
+ * @param {number|null} [limit]
+ * @returns {Promise<EarlyBuyersResult>}
+ */
 async function getEarlyBuyers(tokenAddress, limit = null) {
   const effectiveLimit = limit || CONFIG.LIMITS.EARLY_BUYERS;
 
@@ -72,7 +122,7 @@ async function getEarlyBuyers(tokenAddress, limit = null) {
       .slice(0, effectiveLimit)
       .map((buyer) => processBuyerData(buyer));
 
-    const stats = calculateEarlyBuyerStats(buyers);
+    const analytics = calculateEarlyBuyerStats(buyers);
 
     console.log(
       `[early-buyers] Retrieved ${buyers.length} early buyers for ${tokenAddress}`
@@ -80,7 +130,7 @@ async function getEarlyBuyers(tokenAddress, limit = null) {
 
     return {
       buyers,
-      stats,
+      analytics,
       analyzed_at: new Date(),
     };
   } catch (error) {
@@ -206,7 +256,7 @@ function calculateEarlyBuyerStats(buyers) {
 function createEmptyEarlyBuyerData() {
   return {
     buyers: [],
-    stats: {
+    analytics: {
       hold: 0,
       soldPart: 0,
       gotMore: 0,
@@ -215,6 +265,8 @@ function createEmptyEarlyBuyerData() {
       totalBoughtValue: 0,
       totalSold: 0,
       totalSoldValue: 0,
+      totalHeld: 0,
+      totalHeldValue: 0,
       totalHolding: 0,
       totalHoldingValue: 0,
     },
