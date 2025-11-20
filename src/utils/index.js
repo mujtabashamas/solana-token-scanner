@@ -7,6 +7,7 @@
 const bundleAnalyzer = require("./bundle-analyzer");
 const walletAnalyzer = require("./wallet-analyzer");
 const transactionAnalyzer = require("./transaction-analyzer");
+const heliusHelpers = require("./helius-helpers");
 
 module.exports = {
   // Bundle Analyzer
@@ -20,4 +21,8 @@ module.exports = {
   // Transaction Analyzer
   ...transactionAnalyzer,
   transactionAnalyzer,
+
+  // Helius Helpers
+  ...heliusHelpers,
+  heliusHelpers
 };

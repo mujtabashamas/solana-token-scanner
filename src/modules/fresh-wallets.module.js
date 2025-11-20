@@ -28,11 +28,66 @@
  * ]
  */
 
-const { Client } = require("@solana-tracker/data-api");
 const CONFIG = require("../config");
 const { calculateWalletRiskScore } = require("../utils/wallet-analyzer");
+const { getFreshWalletFundingData } = require("../utils/helius-helpers");
 
-const client = new Client(CONFIG.SOL_TRACKER_API_KEY);
+// WSOL mint used for SOL historical pricing queries
+const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+
+async function fetchSolPriceAtTimestamp(timestampUnix) {
+  try {
+    if (!CONFIG.SOL_TRACKER_API_KEY) return null;
+    const url = `https://data.solanatracker.io/price/history/timestamp?token=${WSOL_MINT}&timestamp=${timestampUnix}`;
+    const res = await fetch(url, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || typeof data.price !== 'number') return null;
+    return data.price; // price in USD per SOL at given timestamp
+  } catch (_) { return null; }
+}
+
+// Fetch wallet/token specific PnL data
+async function fetchWalletTokenPnl(wallet, token) {
+  if (!CONFIG.SOL_TRACKER_API_KEY) return null;
+  const base = `https://data.solanatracker.io/pnl/${wallet}/${token}`;
+  try {
+    const res = await fetch(base, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data || null;
+  } catch (_) { return null; }
+}
+
+/**
+ * Fresh Wallets types
+ *
+ * @typedef {Object} FreshWalletRecord
+ * @property {string} wallet
+ * @property {number} funded
+ * @property {number} fundedUsd
+ * @property {string} from
+ * @property {string} fromAddress
+ * @property {string|Date} date
+ * @property {number} ageInDays
+ * @property {{ held: number, holding: number, value: number, invested: number, realized: number, unrealized: number, pnl: number }} tokenPosition
+ * @property {number} transactionCount
+ * @property {number} suspiciousScore
+ */
+/**
+ * @typedef {Object} FreshWalletsAnalytics
+ * @property {number} totalFreshWallets
+ * @property {number} totalFunded
+ * @property {number} totalInvested
+ * @property {number} averageAge
+ * @property {number} highSuspicionCount
+ */
+/**
+ * @typedef {Object} FreshWalletsResult
+ * @property {FreshWalletRecord[]} wallets
+ * @property {FreshWalletsAnalytics} analytics
+ * @property {Date} analyzed_at
+ */
 
 const FRESH_WALLET_MAX_AGE_DAYS =
   CONFIG.WALLET_CLASSIFICATION.FRESH_WALLET_AGE_DAYS || 7;
@@ -43,51 +98,55 @@ const FRESH_WALLET_MAX_AGE_DAYS =
  * @param {number} maxAgeDays - Maximum age in days to be considered fresh
  * @returns {Promise<Array>} Array of fresh wallet data
  */
-async function getFreshWallets(
-  tokenAddress,
-  maxAgeDays = FRESH_WALLET_MAX_AGE_DAYS
-) {
+/**
+ * Identify fresh wallets holding a token and return analytics.
+ * @param {string} tokenAddress
+ * @param {number} [maxAgeDays=FRESH_WALLET_MAX_AGE_DAYS]
+ * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number }} [options]
+ * @returns {Promise<FreshWalletsResult>}
+ */
+async function getFreshWallets(tokenAddress, maxAgeDays = FRESH_WALLET_MAX_AGE_DAYS, options = {}) {
   try {
     console.log(
       `[fresh-wallets] Identifying fresh wallets for token ${tokenAddress}`
     );
+    const paginationLimit = options.pageLimit || 5000; // items per page
+    const maxPages = options.maxPages || 2000000; // safety cap
+    const holderFetchConcurrency = options.concurrency || 10; // wallet enrichment concurrency
 
-    // Get all holders/traders for the token
-    const traders = await client.getTokenTopTraders(tokenAddress);
+    const allHolders = await fetchAllTokenHoldersPaginated(tokenAddress, paginationLimit, maxPages);
 
-    if (!traders || !Array.isArray(traders)) {
-      console.log(
-        `[fresh-wallets] No trader data available for ${tokenAddress}`
-      );
-      return [];
+    if (!allHolders.length) {
+      console.log(`[fresh-wallets] No holder data available for ${tokenAddress}`);
+      return createEmptyFreshWalletData();
     }
 
-    // Check each holder to see if they're a fresh wallet
-    const freshChecks = await Promise.allSettled(
-      traders
-        .slice(0, 100) // Check top 100 holders
-        .map((holder) => checkIfFresh(tokenAddress, holder, maxAgeDays))
-    );
+    // Enrich & classify fresh wallets in batches to avoid RPC overload
+    const freshWallets = [];
+    for (let i = 0; i < allHolders.length; i += holderFetchConcurrency) {
+      const batch = allHolders.slice(i, i + holderFetchConcurrency);
+      const results = await Promise.allSettled(
+        batch.map((h) => checkIfFresh(tokenAddress, h, maxAgeDays))
+      );
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value) freshWallets.push(r.value);
+      }
+    }
 
-    // Extract successful results
-    const freshResults = freshChecks
-      .filter((r) => r.status === "fulfilled" && r.value !== null)
-      .map((r) => r.value);
+    freshWallets.sort((a, b) => new Date(b.date) - new Date(a.date));
+    console.log(`[fresh-wallets] Found ${freshWallets.length} fresh wallets (scanned ${allHolders.length} holders)`);
 
-    // Sort by date (newest first)
-    freshResults.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    console.log(
-      `[fresh-wallets] Found ${freshResults.length} fresh wallets holding ${tokenAddress}`
-    );
-
-    return freshResults;
+    return {
+      wallets: freshWallets,
+      analytics: getFreshWalletStats(freshWallets),
+      analyzed_at: new Date(),
+    };
   } catch (error) {
     console.error(
       `[fresh-wallets] Error identifying fresh wallets for ${tokenAddress}:`,
       error
     );
-    return [];
+    return createEmptyFreshWalletData();
   }
 }
 
@@ -96,57 +155,64 @@ async function getFreshWallets(
  * @param {string} tokenAddress - Token address
  * @param {Object} holder - Holder data
  * @param {number} maxAgeDays - Maximum age in days
- * @returns {Promise<Object|null>} Fresh wallet data or null
+ * @returns {Promise<FreshWalletRecord|null>} Fresh wallet data or null
  */
 async function checkIfFresh(tokenAddress, holder, maxAgeDays) {
   try {
     const walletAddress = holder.wallet || holder.address;
 
-    // For now, use wallet age estimation from holder data
-    const ageInDays = estimateWalletAge(holder);
+    // Use unified fresh scan (Helius filtered first, fallback to legacy signature scan)
+    const rpc = await getFreshWalletFundingData(walletAddress, maxAgeDays);
 
-    if (ageInDays === null || ageInDays > maxAgeDays) {
-      return null;
-    }
+    if (!rpc) return null;
 
-    // Estimate funding info (simplified for now)
-    const fundingInfo = {
-      amount: 1.0,
-      amountUsd: 150,
-      from: "Unknown",
-      fromAddress: "Unknown",
-    };
+    const ageInDays = rpc.ageInDays;
+    if (ageInDays === null || ageInDays > maxAgeDays) return null;
 
-    // Get position in current token
-    const supplyAmount = Number(holder.holding || holder.currentHolding || 0);
-    const value = Number(holder.currentValue || holder.holdingValue || 0);
-    const invested = Number(holder.totalInvested || holder.invested || 0);
-    const pnl = value - invested;
+    // Fetch token-specific PnL for more accurate position metrics
+    const pnlData = await fetchWalletTokenPnl(walletAddress, tokenAddress);
+    const invested = pnlData ? Number(pnlData.total_invested || 0) : 0;
+    const value = holder.value.usd;
+    const realized = pnlData ? Number(pnlData.realized || 0) : 0;
+    const unrealized = pnlData ? Number(pnlData.unrealized || (value - invested)) : (value - invested);
+    const pnl = realized + unrealized;
+
+    // TODO: fetch common CEXs and map
+    const fundingSource = 'Unknown';
 
     // Calculate suspicious score using util
+    const txCount = pnlData ? Number(pnlData.total_transactions || 0) : 0;
     const suspiciousScore = calculateWalletRiskScore({
       ageInDays,
-      transactionCount: holder.transactionCount || 0,
+      transactionCount: txCount,
       totalInvested: invested,
       tokenCount: 1,
-      fundingSource: fundingInfo.from,
+      fundingSource,
     });
+
+    // Historical SOL price at funding time
+    const fundingTs = Math.floor(new Date(rpc.date).getTime() / 1000);
+    const solPrice = rpc.funded > 0 ? await fetchSolPriceAtTimestamp(fundingTs) : null;
+    const fundedUsd = solPrice ? Number((rpc.funded * solPrice).toFixed(2)) : 0;
 
     return {
       wallet: walletAddress,
-      funded: Number(fundingInfo.amount.toFixed(2)),
-      fundedUsd: Number(fundingInfo.amountUsd.toFixed(2)),
-      from: fundingInfo.from,
-      fromAddress: fundingInfo.fromAddress,
-      date: holder.firstBuyTime || new Date().toISOString(),
-      ageInDays: Number(ageInDays.toFixed(2)),
+      funded: rpc.funded,
+      fundedUsd,
+      from: fundingSource,
+      fromAddress: rpc.fromAddress,
+      date: rpc.date,
+      ageInDays: Number(rpc.ageInDays.toFixed(2)),
       tokenPosition: {
-        held: supplyAmount,
+        held: Number(((pnlData?.held ?? holder.amount ?? 0)).toFixed(2)),
+        holding: Number(((holder.amount ?? holder.holding ?? holder.currentHolding ?? 0)).toFixed(2)),
         value: Number(value.toFixed(2)),
-        invested: Number(invested.toFixed(2)),
+        invested: Number((pnlData?.total_invested ?? 0).toFixed(2)),
+        realized: Number(realized.toFixed(2)),
+        unrealized: Number(unrealized.toFixed(2)),
         pnl: Number(pnl.toFixed(2)),
       },
-      transactionCount: holder.transactionCount || 0,
+      transactionCount: txCount,
       suspiciousScore: Number(suspiciousScore.toFixed(2)),
     };
   } catch (error) {
@@ -181,6 +247,11 @@ function estimateWalletAge(holder) {
  * @param {Array} freshWallets - Array of fresh wallet data
  * @returns {Object} Statistics
  */
+/**
+ * Aggregate analytics for fresh wallets.
+ * @param {FreshWalletRecord[]} freshWallets
+ * @returns {FreshWalletsAnalytics}
+ */
 function getFreshWalletStats(freshWallets) {
   if (!freshWallets || freshWallets.length === 0) {
     return {
@@ -212,10 +283,76 @@ function getFreshWalletStats(freshWallets) {
   };
 }
 
+function createEmptyFreshWalletData() {
+  return {
+    wallets: [],
+    analytics: {
+      totalFreshWallets: 0,
+      totalFunded: 0,
+      totalInvested: 0,
+      averageAge: 0,
+      highSuspicionCount: 0,
+    },
+    analyzed_at: new Date(),
+  };
+}
+
 module.exports = {
   getFreshWallets,
   checkIfFresh,
   estimateWalletAge,
   getFreshWalletStats,
+  createEmptyFreshWalletData,
   FRESH_WALLET_MAX_AGE_DAYS,
 };
+
+// ------------------------------
+// Pagination: Token Holders API
+// ------------------------------
+/**
+ * Fetch all token holders via paginated SolanaTracker endpoint not exposed by SDK.
+ * @param {string} tokenAddress
+ * @param {number} pageLimit
+ * @param {number} maxPages Safety cap to avoid infinite loops
+ * @returns {Promise<Array>} Complete holders array
+ */
+async function fetchAllTokenHoldersPaginated(tokenAddress, pageLimit = 5000, maxPages = 200) {
+  const baseUrl = `https://data.solanatracker.io/tokens/${tokenAddress}/holders/paginated`;
+  const apiKey = CONFIG.SOL_TRACKER_API_KEY;
+  if (!apiKey) {
+    console.warn('[fresh-wallets] SOL_TRACKER_API_KEY missing; cannot fetch holders');
+    return [];
+  }
+
+  let cursor = null;
+  let page = 0;
+  const all = [];
+
+  try {
+    while (page < maxPages) {
+      const url = new URL(baseUrl);
+      url.searchParams.set('limit', String(pageLimit));
+      if (cursor) url.searchParams.set('cursor', cursor);
+      const res = await fetch(url.toString(), {
+        headers: { 'x-api-key': apiKey },
+      });
+
+      if (!res.ok) {
+        console.error('[fresh-wallets] Holder page fetch failed', res.status, res.statusText);
+        break;
+      }
+      const data = await res.json();
+      if (!data || !Array.isArray(data.accounts)) break;
+      // Normalize account entries
+      all.push(...data.accounts)
+      page += 1;
+      if (!data.hasMore || !data.cursor) break;
+      cursor = data.cursor;
+    }
+  } catch (e) {
+    console.error('[fresh-wallets] Pagination error:', e.message || e);
+  }
+  return all;
+}
+
+module.exports.fetchAllTokenHoldersPaginated = fetchAllTokenHoldersPaginated;
