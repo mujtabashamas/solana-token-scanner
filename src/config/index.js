@@ -10,11 +10,17 @@ require("dotenv").config();
 module.exports = {
   // API Keys
   SOL_TRACKER_API_KEY: process.env.SOL_TRACKER_API_KEY,
+  HELIUS_API_KEY: process.env.HELIUS_API_KEY,
 
   // RPC Configuration
   SOLANA_RPC_URL:
     process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
+  HELIUS_RPC_URL: process.env.HELIUS_API_KEY
+    ? `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`
+    : null,
   RPCFAST_X_TOKEN: process.env.RPCFAST_X_TOKEN,
+  RPCFAST_YELLOWSTONE_GRPC: process.env.RPCFAST_YELLOWSTONE_GRPC,
+  RPCFAST_SHREDSTREAM_GRPC: process.env.RPCFAST_SHREDSTREAM_GRPC,
 
   // Scanner Limits
   LIMITS: {
