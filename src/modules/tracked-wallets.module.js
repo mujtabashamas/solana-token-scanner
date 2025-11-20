@@ -1,224 +1,225 @@
 /**
  * Tracked Wallets Module
  *
- * Checks if any tracked wallets (user's watchlist) hold the token.
- * Returns their positions and values.
+ * Standardized output pattern: { wallets, analytics, analyzed_at }
+ * Given a token address and user-provided list of tracked wallets (watchlist),
+ * returns enriched position/PnL data for those that hold the token.
  *
- * Note: This module is designed to work with a custom list of wallets.
- * Pass your tracked wallets as a parameter.
- *
- * Expected Output:
- * [
- *   {
- *     wallet: 'wallet_address',
- *     supply: 2.84,              // % of supply
- *     supplyAmount: 28400000,    // tokens held
- *     value: 7500,               // USD value
- *     avgEntry: 0.0001,          // USD
- *     invested: 5000,            // USD
- *     pnl: 2500,                 // USD
- *     roi: 50,                   // percentage
- *     label: 'My Wallet',        // user-defined label
- *     tracked_at: '2024-01-01T00:00:00Z'
- *   },
- *   ...
- * ]
+ * TrackedWalletRecord shape:
+ * {
+ *   wallet: string,
+ *   supply: number,            // % of token supply held
+ *   supplyAmount: number,      // raw token units held
+ *   avgEntry: number,          // USD cost basis per token
+ *   value: number,             // current USD value
+ *   invested: number,          // total USD invested
+ *   realized: number,          // realized PnL USD
+ *   unrealized: number,        // unrealized PnL USD
+ *   pnl: number,               // total PnL
+ *   roi: number,               // percent ROI
+ *   profitability: string,     // qualitative profitability classification
+ *   label?: string|null,
+ *   tracked_at?: string|Date,
+ *   buyCount?: number,
+ *   sellCount?: number,
+ *   totalTransactions?: number,
+ *   firstBuyTime?: string|Date|null,
+ *   lastActivity?: string|Date|null
+ * }
  */
 
-const { Client } = require("@solana-tracker/data-api");
 const CONFIG = require("../config");
 const { calculateProfitability } = require("../utils/wallet-analyzer");
+const { fetchAllTokenHoldersPaginated } = require("./fresh-wallets.module");
 
-const client = new Client(CONFIG.SOL_TRACKER_API_KEY);
-
-/**
- * Gets tracked wallets that hold the token
- * @param {string} tokenAddress - The token address to check
- * @param {Array} trackedWallets - Array of tracked wallet objects
- * @returns {Promise<Array>} Array of tracked wallet positions
+/** @typedef {Object} TrackedWalletDescriptor
+ * @property {string} address
+ * @property {string} [label]
+ * @property {string|Date} [tracked_at]
  */
-async function getTrackedWallets(tokenAddress, trackedWallets = []) {
+/** @typedef {Object} TrackedWalletRecord */
+/** @typedef {Object} TrackedWalletsAnalytics
+ * @property {number} totalTracked
+ * @property {number} totalSupplyPct
+ * @property {number} totalSupplyAmount
+ * @property {number} totalValue
+ * @property {number} totalInvested
+ * @property {number} totalPnl
+ * @property {number} averageROI
+ * @property {number} profitableCount
+ */
+/** @typedef {Object} TrackedWalletsResult
+ * @property {TrackedWalletRecord[]} wallets
+ * @property {TrackedWalletsAnalytics} analytics
+ * @property {Date} analyzed_at
+ */
+
+async function fetchWalletTokenPnl(wallet, token) {
+  if (!CONFIG.SOL_TRACKER_API_KEY) return null;
+  const url = `https://data.solanatracker.io/pnl/${wallet}/${token}`;
   try {
-    console.log(
-      `[tracked-wallets] Checking tracked wallets for token ${tokenAddress}`
-    );
-
-    if (!trackedWallets || trackedWallets.length === 0) {
-      console.log(`[tracked-wallets] No tracked wallets provided`);
-      return [];
-    }
-
-    // Check each wallet's position in the token
-    const positions = await Promise.allSettled(
-      trackedWallets.map((wallet) => getWalletPosition(tokenAddress, wallet))
-    );
-
-    // Filter out wallets with no position
-    const activePositions = positions
-      .filter((r) => r.status === "fulfilled" && r.value !== null)
-      .map((r) => r.value)
-      .filter((p) => p.supplyAmount > 0);
-
-    // Sort by value (highest first)
-    activePositions.sort((a, b) => b.value - a.value);
-
-    console.log(
-      `[tracked-wallets] Found ${activePositions.length} tracked wallets holding ${tokenAddress}`
-    );
-
-    return activePositions;
-  } catch (error) {
-    console.error(
-      `[tracked-wallets] Error fetching tracked wallets for ${tokenAddress}:`,
-      error
-    );
-    return [];
-  }
+    const res = await fetch(url, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (_) { return null; }
 }
 
-/**
- * Gets a wallet's position in a token
- * @param {string} tokenAddress - Token address
- * @param {Object} wallet - Wallet data
- * @returns {Promise<Object|null>} Wallet position data or null
- */
-async function getWalletPosition(tokenAddress, wallet) {
-  try {
-    // Get trader data for this wallet
-    const position = await client.getTokenPnL({
-      wallet: wallet.address,
-      tokenAddress: tokenAddress,
-      holdingCheck: true,
-    });
-
-    if (!position) {
-      return null;
-    }
-
-    // Calculate metrics
-    const supplyAmount = Number(position.held || position.holding || 0);
-    if (supplyAmount === 0) return null;
-
-    const supply = Number(position.holdingPercent || 0);
-    const value = Number(position.currentValue || 0);
-    const invested = Number(position.totalInvested || 0);
-    const avgEntry =
-      invested > 0 && supplyAmount > 0 ? invested / supplyAmount : 0;
-
-    // Use utility for profitability
-    const profitability = calculateProfitability(position);
-
-    return {
-      wallet: wallet.address,
-      supply: Number(supply.toFixed(2)),
-      supplyAmount,
-      value: Number(value.toFixed(2)),
-      avgEntry: Number(avgEntry.toFixed(6)),
-      invested: Number(invested.toFixed(2)),
-      ...profitability,
-      label: wallet.label || wallet.name || null,
-      tracked_at: wallet.tracked_at || wallet.createdAt || new Date(),
-      buyCount: position.buyCount || 0,
-      sellCount: position.sellCount || 0,
-      firstBuyTime: position.firstBuyTime || null,
-      lastActivity: position.lastActivity || position.lastTrade || null,
-    };
-  } catch (error) {
-    console.error(
-      `[tracked-wallets] Error fetching position for wallet ${wallet.address}:`,
-      error
-    );
-    return null;
-  }
-}
-
-/**
- * Gets statistics for tracked wallets
- * @param {Array} positions - Array of wallet positions
- * @returns {Object} Statistics
- */
-function getTrackedWalletStats(positions) {
-  if (!positions || positions.length === 0) {
-    return {
-      totalWallets: 0,
-      totalSupply: 0,
+function createEmptyTrackedWalletData() {
+  return {
+    wallets: [],
+    analytics: {
+      totalTracked: 0,
+      totalSupplyPct: 0,
+      totalSupplyAmount: 0,
       totalValue: 0,
       totalInvested: 0,
       totalPnl: 0,
-      averageRoi: 0,
+      averageROI: 0,
+      profitableCount: 0,
+    },
+    analyzed_at: new Date(),
+  };
+}
+
+function getTrackedWalletStats(wallets) {
+  if (!wallets || wallets.length === 0) {
+    return {
+      totalTracked: 0,
+      totalSupplyPct: 0,
+      totalSupplyAmount: 0,
+      totalValue: 0,
+      totalInvested: 0,
+      totalPnl: 0,
+      averageROI: 0,
       profitableCount: 0,
     };
   }
-
-  const totalSupply = positions.reduce((sum, p) => sum + p.supply, 0);
-  const totalValue = positions.reduce((sum, p) => sum + p.value, 0);
-  const totalInvested = positions.reduce((sum, p) => sum + p.invested, 0);
-  const totalPnl = positions.reduce((sum, p) => sum + p.pnl, 0);
-  const averageRoi =
-    positions.reduce((sum, p) => sum + p.roi, 0) / positions.length;
-  const profitableCount = positions.filter((p) => p.pnl > 0).length;
-
+  let supplyPctSum = 0, supplyAmountSum = 0, valueSum = 0, investedSum = 0, pnlSum = 0, roiSum = 0;
+  let profitableCount = 0;
+  for (const w of wallets) {
+    supplyPctSum += w.supply || 0;
+    supplyAmountSum += w.supplyAmount || 0;
+    valueSum += w.value || 0;
+    investedSum += w.invested || 0;
+    pnlSum += w.pnl || 0;
+    roiSum += w.roi || 0;
+    if (w.pnl > 0) profitableCount++;
+  }
   return {
-    totalWallets: positions.length,
-    totalSupply: Number(totalSupply.toFixed(2)),
-    totalValue: Number(totalValue.toFixed(2)),
-    totalInvested: Number(totalInvested.toFixed(2)),
-    totalPnl: Number(totalPnl.toFixed(2)),
-    averageRoi: Number(averageRoi.toFixed(2)),
+    totalTracked: wallets.length,
+    totalSupplyPct: Number(supplyPctSum.toFixed(4)),
+    totalSupplyAmount: Number(supplyAmountSum.toFixed(2)),
+    totalValue: Number(valueSum.toFixed(2)),
+    totalInvested: Number(investedSum.toFixed(2)),
+    totalPnl: Number(pnlSum.toFixed(2)),
+    averageROI: Number((roiSum / wallets.length).toFixed(2)),
     profitableCount,
   };
 }
 
-/**
- * Creates a tracked wallet object
- * @param {Object} params - Wallet parameters
- * @returns {Object} Tracked wallet object
- */
-function createTrackedWallet({
-  address,
-  label = null,
-  tracked_at = new Date(),
-}) {
+function buildTrackedWalletRecord(holder, descriptor, pnl) {
+  const walletAddress = holder.wallet;
+  const supplyAmount = Number(holder.amount ?? 0);
+  if (!walletAddress || supplyAmount <= 0) return null;
+  const supplyPct = Number(((holder.percentage ?? 0)).toFixed(4));
+  const value = Number((holder.value?.usd ?? 0).toFixed(2));
+  const invested = Number((pnl?.total_invested ?? 0).toFixed(2));
+  const realized = Number((pnl?.realized ?? 0).toFixed(2));
+  const unrealized = Number((pnl?.unrealized ?? (value - invested)).toFixed(2));
+  const pnlTotal = realized + unrealized;
+  const avgEntry = invested > 0 && supplyAmount > 0 ? invested / supplyAmount : 0;
+  const roi = invested > 0 ? (pnlTotal / invested) * 100 : 0;
+  const profitability = calculateProfitability({ totalInvested: invested, currentValue: value, realized });
   return {
-    address,
-    label,
-    tracked_at,
+    wallet: walletAddress,
+    supply: supplyPct,
+    supplyAmount: supplyAmount,
+    avgEntry: Number(avgEntry.toFixed(8)),
+    value,
+    invested,
+    realized,
+    unrealized,
+    pnl: Number(pnlTotal.toFixed(2)),
+    roi: Number(roi.toFixed(2)),
+    profitability: profitability.profitability,
+    label: descriptor.label || null,
+    tracked_at: descriptor.tracked_at || new Date(),
+    buyCount: pnl?.buyCount || 0,
+    sellCount: pnl?.sellCount || 0,
+    totalTransactions: pnl?.total_transactions || pnl?.totalTransactions || 0,
+    firstBuyTime: pnl?.firstBuyTime || null,
+    lastActivity: pnl?.lastTrade || pnl?.lastActivity || null,
   };
 }
 
-/**
- * Checks if a specific wallet holds the token
- * @param {string} tokenAddress - Token address
- * @param {string} walletAddress - Wallet address to check
- * @returns {Promise<Object|null>} Position data or null
- */
+async function getTrackedWallets(tokenAddress, trackedList = [], options = {}) {
+  try {
+    if (!Array.isArray(trackedList) || trackedList.length === 0) {
+      console.log('[tracked-wallets] Empty trackedList provided');
+      return createEmptyTrackedWalletData();
+    }
+    console.log(`[tracked-wallets] Scanning tracked wallets for token ${tokenAddress}`);
+    const pageLimit = options.pageLimit || 5000;
+    const maxPages = options.maxPages || 2000000; // high cap -> fetch all
+    const concurrency = options.concurrency || 10;
+    const holders = await fetchAllTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
+    if (!holders.length) {
+      console.log('[tracked-wallets] No holders fetched');
+      return createEmptyTrackedWalletData();
+    }
+    const holderMap = new Map();
+    for (const h of holders) holderMap.set(h.wallet, h);
+    const matched = trackedList.filter(t => holderMap.has(t.address));
+    if (!matched.length) {
+      console.log('[tracked-wallets] None of tracked wallets hold token');
+      return createEmptyTrackedWalletData();
+    }
+    const records = [];
+    for (let i = 0; i < matched.length; i += concurrency) {
+      const batch = matched.slice(i, i + concurrency);
+      const results = await Promise.allSettled(batch.map(async (tw) => {
+        const holder = holderMap.get(tw.address);
+        const pnl = await fetchWalletTokenPnl(tw.address, tokenAddress);
+        return buildTrackedWalletRecord(holder, tw, pnl);
+      }));
+      for (const r of results) if (r.status === 'fulfilled' && r.value) records.push(r.value);
+    }
+    records.sort((a,b) => b.value - a.value);
+    console.log(`[tracked-wallets] Found ${records.length} tracked holders (scanned ${holders.length} holders)`);
+    return { wallets: records, analytics: getTrackedWalletStats(records), analyzed_at: new Date() };
+  } catch (e) {
+    console.error('[tracked-wallets] Error identifying tracked wallets:', e.message || e);
+    return createEmptyTrackedWalletData();
+  }
+}
+
+function createTrackedWallet({ address, label = null, tracked_at = new Date() }) {
+  return { address, label, tracked_at };
+}
+
 async function checkWalletPosition(tokenAddress, walletAddress) {
   try {
-    const wallet = createTrackedWallet({ address: walletAddress });
-    return await getWalletPosition(tokenAddress, wallet);
-  } catch (error) {
-    console.error(`[tracked-wallets] Error checking wallet position:`, error);
+    const descriptor = createTrackedWallet({ address: walletAddress });
+    const res = await getTrackedWallets(tokenAddress, [descriptor]);
+    return res.wallets[0] || null;
+  } catch (e) {
+    console.error('[tracked-wallets] Error checking wallet position:', e.message || e);
     return null;
   }
 }
 
-/**
- * Gets positions for multiple wallet addresses
- * @param {string} tokenAddress - Token address
- * @param {Array<string>} walletAddresses - Array of wallet addresses
- * @returns {Promise<Array>} Array of positions
- */
 async function getMultipleWalletPositions(tokenAddress, walletAddresses) {
-  const trackedWallets = walletAddresses.map((address) =>
-    createTrackedWallet({ address })
-  );
-  return await getTrackedWallets(tokenAddress, trackedWallets);
+  const list = walletAddresses.map(address => createTrackedWallet({ address }));
+  const res = await getTrackedWallets(tokenAddress, list);
+  return res.wallets;
 }
 
 module.exports = {
   getTrackedWallets,
-  getWalletPosition,
   getTrackedWalletStats,
+  createEmptyTrackedWalletData,
+  fetchWalletTokenPnl,
+  buildTrackedWalletRecord,
   createTrackedWallet,
   checkWalletPosition,
   getMultipleWalletPositions,
