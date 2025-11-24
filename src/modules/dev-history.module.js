@@ -72,7 +72,7 @@ const solanaTrackerClient = new Client({ apiKey: CONFIG.SOL_TRACKER_API_KEY });
  * @property {DevHistoryAnalytics} analytics
  * @property {Date} analyzed_at
  */
- 
+
 
 /**
  * Retrieve developer token history and analytics.
@@ -115,7 +115,7 @@ async function getDevHistory(
     }
 
     if (currentTokenAddress) {
-      tokens = tokens.find((t) => t.mint === currentTokenAddress);
+      tokens = tokens.filter((t) => t.mint !== currentTokenAddress);
     }
 
     const processedTokens = tokens

@@ -27,6 +27,15 @@ module.exports = {
     TOP_HOLDERS: parseInt(process.env.TOP_HOLDERS_LIMIT) || 20,
     EARLY_BUYERS: parseInt(process.env.EARLY_BUYERS_LIMIT) || 20,
     DEV_HISTORY: parseInt(process.env.DEV_HISTORY_LIMIT) || 20,
+    FRESH_WALLETS: parseInt(process.env.FRESH_WALLETS_LIMIT) || 50,
+    WHALE_WALLETS: parseInt(process.env.WHALE_WALLETS_LIMIT) || 50,
+    KOL_WALLETS: parseInt(process.env.KOL_WALLETS_LIMIT) || 50,
+    TRACKED_WALLETS: parseInt(process.env.TRACKED_WALLETS_LIMIT) || 100,
+    SIMILAR_TOKENS: parseInt(process.env.SIMILAR_TOKENS_LIMIT) || 20,
+    BUNDLE_CHECKER: parseInt(process.env.BUNDLE_CHECKER_LIMIT) || 25,
+    GLOBAL_CONCURRENCY: parseInt(process.env.GLOBAL_CONCURRENCY_LIMIT) || 10,
+    HOLDER_PAGE_SIZE: parseInt(process.env.HOLDER_PAGE_SIZE) || 5000,
+    HOLDER_MAX_PAGES: parseInt(process.env.HOLDER_MAX_PAGES) || 50,
   },
 
   // Bundle Detection Configuration
@@ -46,6 +55,14 @@ module.exports = {
     FRESH_WALLET_AGE_DAYS: parseInt(process.env.FRESH_WALLET_AGE_DAYS) || 30,
     HIGH_FREQUENCY_TRADING_THRESHOLD:
       parseInt(process.env.HIGH_FREQUENCY_TRADING_THRESHOLD) || 10,
+  },
+
+  // API Reliability (timeouts & retries)
+  API: {
+    REQUEST_TIMEOUT_MS: parseInt(process.env.API_REQUEST_TIMEOUT_MS) || 8000,
+    MAX_RETRIES: parseInt(process.env.API_MAX_RETRIES) || 3,
+    BACKOFF_BASE_MS: parseInt(process.env.API_BACKOFF_BASE_MS) || 300,
+    BACKOFF_FACTOR: parseFloat(process.env.API_BACKOFF_FACTOR) || 2,
   },
 
   // Validation

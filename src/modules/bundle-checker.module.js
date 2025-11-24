@@ -40,14 +40,14 @@ const client = new Client(CONFIG.SOL_TRACKER_API_KEY);
  * @param {string} tokenAddress - The token address to analyze
  * @returns {Promise<Object>} Bundle analysis data
  */
-async function detectBundles(tokenAddress) {
+async function detectBundles(tokenAddress, limit = CONFIG.LIMITS.BUNDLE_CHECKER || 25) {
   try {
     console.log(
       `[bundle-checker] Starting bundle detection for ${tokenAddress}`
     );
 
     // Get top traders/holders for the token
-    const traders = await client.getTokenTopTraders(tokenAddress);
+    let traders = await client.getTokenTopTraders(tokenAddress);
 
     if (!traders || !Array.isArray(traders)) {
       console.log(
@@ -65,7 +65,7 @@ async function detectBundles(tokenAddress) {
     );
 
     // Format bundles for output
-    const formattedBundles = advancedAnalysis.bundles.map((bundle) => ({
+    const formattedBundlesFull = advancedAnalysis.bundles.map((bundle) => ({
       id: bundle.id,
       wallets: bundle.wallets,
       totalSupply: bundle.metrics?.totalSupply || 0,
@@ -79,6 +79,7 @@ async function detectBundles(tokenAddress) {
       patterns: bundle.patterns,
       riskScore: bundle.riskScore,
     }));
+    const formattedBundles = formattedBundlesFull.slice(0, limit);
 
     // Calculate aggregate statistics
     const stats = calculateBundleStats(formattedBundles);
