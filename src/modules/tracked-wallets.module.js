@@ -30,7 +30,7 @@
 
 const CONFIG = require("../config");
 const { calculateProfitability } = require("../utils/wallet-analyzer");
-const { fetchAllTokenHoldersPaginated } = require("./fresh-wallets.module");
+const { fetchWalletTokenPnl, fetchTokenHoldersPaginated } = require("../utils/solanatracker-api");
 
 /** @typedef {Object} TrackedWalletDescriptor
  * @property {string} address
@@ -54,15 +54,6 @@ const { fetchAllTokenHoldersPaginated } = require("./fresh-wallets.module");
  * @property {Date} analyzed_at
  */
 
-async function fetchWalletTokenPnl(wallet, token) {
-  if (!CONFIG.SOL_TRACKER_API_KEY) return null;
-  const url = `https://data.solanatracker.io/pnl/${wallet}/${token}`;
-  try {
-    const res = await fetch(url, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (_) { return null; }
-}
 
 function createEmptyTrackedWalletData() {
   return {
@@ -152,45 +143,76 @@ function buildTrackedWalletRecord(holder, descriptor, pnl) {
   };
 }
 
+/**
+ * Identify tracked wallets; supports pre-fetched holders via options.holders.
+ * @param {string} tokenAddress
+ * @param {Array<TrackedWalletDescriptor>} trackedList
+ * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array }} [options]
+ * @returns {Promise<TrackedWalletsResult>}
+ */
 async function getTrackedWallets(tokenAddress, trackedList = [], options = {}) {
   try {
     if (!Array.isArray(trackedList) || trackedList.length === 0) {
       console.log('[tracked-wallets] Empty trackedList provided');
       return createEmptyTrackedWalletData();
     }
-    console.log(`[tracked-wallets] Scanning tracked wallets for token ${tokenAddress}`);
-    const pageLimit = options.pageLimit || 5000;
-    const maxPages = options.maxPages || 2000000; // high cap -> fetch all
-    const concurrency = options.concurrency || 10;
-    const holders = await fetchAllTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
+    const rawPageLimit = options.pageLimit || CONFIG.LIMITS.HOLDER_PAGE_SIZE;
+    const pageLimit = Math.min(rawPageLimit, CONFIG.LIMITS.HOLDER_PAGE_SIZE);
+    const rawMaxPages = options.maxPages || CONFIG.LIMITS.HOLDER_MAX_PAGES;
+    const maxPages = Math.min(rawMaxPages, CONFIG.LIMITS.HOLDER_MAX_PAGES);
+    const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
+    const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
+    const effectiveLimit = options.limit || CONFIG.LIMITS.TRACKED_WALLETS || 100;
+    const provided = Array.isArray(options.holders) ? options.holders : null;
+    let holders;
+    if (provided) {
+      console.log(`[tracked-wallets] Using pre-fetched holders (count=${provided.length}) for ${tokenAddress}`);
+      holders = provided;
+    } else {
+      console.log(`[tracked-wallets] Fetching holders for ${tokenAddress}`);
+      holders = await fetchTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
+    }
     if (!holders.length) {
       console.log('[tracked-wallets] No holders fetched');
       return createEmptyTrackedWalletData();
     }
-    const holderMap = new Map();
-    for (const h of holders) holderMap.set(h.wallet, h);
-    const matched = trackedList.filter(t => holderMap.has(t.address));
-    if (!matched.length) {
-      console.log('[tracked-wallets] None of tracked wallets hold token');
-      return createEmptyTrackedWalletData();
-    }
-    const records = [];
-    for (let i = 0; i < matched.length; i += concurrency) {
-      const batch = matched.slice(i, i + concurrency);
-      const results = await Promise.allSettled(batch.map(async (tw) => {
-        const holder = holderMap.get(tw.address);
-        const pnl = await fetchWalletTokenPnl(tw.address, tokenAddress);
-        return buildTrackedWalletRecord(holder, tw, pnl);
-      }));
-      for (const r of results) if (r.status === 'fulfilled' && r.value) records.push(r.value);
-    }
-    records.sort((a,b) => b.value - a.value);
-    console.log(`[tracked-wallets] Found ${records.length} tracked holders (scanned ${holders.length} holders)`);
-    return { wallets: records, analytics: getTrackedWalletStats(records), analyzed_at: new Date() };
+    const full = await classifyTrackedWallets(tokenAddress, trackedList, holders, { concurrency });
+    const wallets = full.slice(0, effectiveLimit);
+    return { wallets, analytics: getTrackedWalletStats(wallets), analyzed_at: new Date() };
   } catch (e) {
     console.error('[tracked-wallets] Error identifying tracked wallets:', e.message || e);
     return createEmptyTrackedWalletData();
   }
+}
+
+/**
+ * Classify existing holders array for tracked wallet matches only.
+ * @param {string} tokenAddress
+ * @param {Array<TrackedWalletDescriptor>} trackedList
+ * @param {Array} holders
+ * @param {{ concurrency?: number }} [options]
+ * @returns {Promise<TrackedWalletRecord[]>}
+ */
+async function classifyTrackedWallets(tokenAddress, trackedList, holders, options = {}) {
+  const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
+  const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
+  const holderMap = new Map();
+  for (const h of holders) holderMap.set(h.wallet, h);
+  const matched = trackedList.filter(t => holderMap.has(t.address));
+  if (!matched.length) return [];
+  const records = [];
+  for (let i = 0; i < matched.length; i += concurrency) {
+    const batch = matched.slice(i, i + concurrency);
+    const results = await Promise.allSettled(batch.map(async (tw) => {
+      const holder = holderMap.get(tw.address);
+      const pnl = await fetchWalletTokenPnl(tw.address, tokenAddress);
+      return buildTrackedWalletRecord(holder, tw, pnl);
+    }));
+    for (const r of results) if (r.status === 'fulfilled' && r.value) records.push(r.value);
+  }
+  records.sort((a,b) => b.value - a.value);
+  console.log(`[tracked-wallets] classifyTrackedWallets: ${records.length} tracked holders out of ${holders.length}`);
+  return records;
 }
 
 function createTrackedWallet({ address, label = null, tracked_at = new Date() }) {
@@ -216,6 +238,7 @@ async function getMultipleWalletPositions(tokenAddress, walletAddresses) {
 
 module.exports = {
   getTrackedWallets,
+  classifyTrackedWallets,
   getTrackedWalletStats,
   createEmptyTrackedWalletData,
   fetchWalletTokenPnl,

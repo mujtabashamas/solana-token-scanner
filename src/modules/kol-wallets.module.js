@@ -40,7 +40,7 @@
 
 const CONFIG = require("../config");
 const { calculateProfitability } = require("../utils/wallet-analyzer");
-const { fetchAllTokenHoldersPaginated } = require("./fresh-wallets.module");
+const { fetchWalletTokenPnl, fetchTokenHoldersPaginated } = require("../utils/solanatracker-api");
 
 /**
  * @typedef {Object} KolWalletRecord
@@ -88,15 +88,6 @@ const { fetchAllTokenHoldersPaginated } = require("./fresh-wallets.module");
  * @param {string} token
  * @returns {Promise<Object|null>}
  */
-async function fetchWalletTokenPnl(wallet, token) {
-  if (!CONFIG.SOL_TRACKER_API_KEY) return null;
-  const url = `https://data.solanatracker.io/pnl/${wallet}/${token}`;
-  try {
-    const res = await fetch(url, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (_) { return null; }
-}
 
 /**
  * Create empty result object.
@@ -240,57 +231,89 @@ function deriveReputation(winRate = 0, reputationScore = 0) {
  * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number }} [options]
  * @returns {Promise<KolWalletsResult>}
  */
+/**
+ * Identify KOL wallets; supports pre-fetched holders via options.holders.
+ * @param {string} tokenAddress
+ * @param {Array<Object>} kolList
+ * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array }} [options]
+ * @returns {Promise<KolWalletsResult>}
+ */
 async function getKOLWallets(tokenAddress, kolList = [], options = {}) {
   try {
     if (!Array.isArray(kolList) || kolList.length === 0) {
       console.log('[kol-wallets] Empty kolList provided');
       return createEmptyKOLWalletData();
     }
-    console.log(`[kol-wallets] Scanning KOL wallets for token ${tokenAddress}`);
-    const pageLimit = options.pageLimit || 5000;
-    const maxPages = options.maxPages || 2000000; // effectively "no limit" with huge safety cap
-    const concurrency = options.concurrency || 10;
-    const holders = await fetchAllTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
+    const rawPageLimit = options.pageLimit || CONFIG.LIMITS.HOLDER_PAGE_SIZE;
+    const pageLimit = Math.min(rawPageLimit, CONFIG.LIMITS.HOLDER_PAGE_SIZE);
+    const rawMaxPages = options.maxPages || CONFIG.LIMITS.HOLDER_MAX_PAGES;
+    const maxPages = Math.min(rawMaxPages, CONFIG.LIMITS.HOLDER_MAX_PAGES);
+    const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
+    const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
+    const effectiveLimit = options.limit || CONFIG.LIMITS.KOL_WALLETS || 50;
+    const provided = Array.isArray(options.holders) ? options.holders : null;
+    let holders;
+    if (provided) {
+      console.log(`[kol-wallets] Using pre-fetched holders (count=${provided.length}) for ${tokenAddress}`);
+      holders = provided;
+    } else {
+      console.log(`[kol-wallets] Fetching holders for ${tokenAddress}`);
+      holders = await fetchTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
+    }
     if (!holders.length) {
       console.log('[kol-wallets] No holders fetched');
       return createEmptyKOLWalletData();
     }
-
-    // Fast lookup map of holders
-    const holderMap = new Map();
-    for (const h of holders) holderMap.set(h.wallet, h);
-
-    // Filter KOLs that actually hold the token
-    const matched = kolList.filter(k => holderMap.has(k.address));
-    if (!matched.length) {
-      console.log('[kol-wallets] No KOL wallets hold this token');
-      return createEmptyKOLWalletData();
-    }
-
-    const records = [];
-    for (let i = 0; i < matched.length; i += concurrency) {
-      const batch = matched.slice(i, i + concurrency);
-      const results = await Promise.allSettled(batch.map(async (kol) => {
-        const holder = holderMap.get(kol.address);
-        const pnl = await fetchWalletTokenPnl(kol.address, tokenAddress);
-        return buildKOLRecord(holder, kol, pnl);
-      }));
-      for (const r of results) {
-        if (r.status === 'fulfilled' && r.value) records.push(r.value);
-      }
-    }
-    // Sort by portfolio value (value field descending)
-    records.sort((a,b) => b.value - a.value);
-    console.log(`[kol-wallets] Found ${records.length} KOL holders (scanned ${holders.length} holders)`);
-    return { wallets: records, analytics: getKOLWalletStats(records), analyzed_at: new Date() };
+    const full = await classifyKOLWallets(tokenAddress, kolList, holders, { concurrency });
+    const wallets = full.slice(0, effectiveLimit);
+    return { wallets, analytics: getKOLWalletStats(wallets), analyzed_at: new Date() };
   } catch (e) {
     console.error('[kol-wallets] Error identifying KOL wallets:', e.message || e);
     return createEmptyKOLWalletData();
   }
 }
 
+/**
+ * Classify existing holders array for KOL matches only.
+ * @param {string} tokenAddress
+ * @param {Array<Object>} kolList
+ * @param {Array} holders
+ * @param {{ concurrency?: number }} [options]
+ * @returns {Promise<KolWalletRecord[]>}
+ */
+async function classifyKOLWallets(tokenAddress, kolList, holders, options = {}) {
+  const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
+  const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
+  const holderMap = new Map();
+  for (const h of holders) holderMap.set(h.wallet, h);
+  const matched = kolList.filter(k => holderMap.has(k.address));
+  if (!matched.length) return [];
+  const pnlLimit = CONFIG.LIMITS.MAX_PNL_CALLS_PER_RUN;
+  let pnlCalls = 0;
+  const records = [];
+  for (let i = 0; i < matched.length; i += concurrency) {
+    if (pnlCalls >= pnlLimit) {
+      console.log('[kol-wallets] PnL call budget reached, stopping early');
+      break;
+    }
+    const batch = matched.slice(i, i + concurrency);
+    const results = await Promise.allSettled(batch.map(async (kol) => {
+      if (pnlCalls >= pnlLimit) return null;
+      pnlCalls++;
+      const holder = holderMap.get(kol.address);
+      const pnl = await fetchWalletTokenPnl(kol.address, tokenAddress);
+      return buildKOLRecord(holder, kol, pnl);
+    }));
+    for (const r of results) if (r.status === 'fulfilled' && r.value) records.push(r.value);
+  }
+  records.sort((a,b) => b.value - a.value);
+  console.log(`[kol-wallets] classifyKOLWallets: ${records.length} KOL holders out of ${holders.length}`);
+  return records;
+}
+
 module.exports = {
   getKOLWallets,
+  classifyKOLWallets,
   getKOLWalletStats,
   createEmptyKOLWalletData,
   fetchWalletTokenPnl,

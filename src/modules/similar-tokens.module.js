@@ -39,15 +39,14 @@
  * }
  */
 
-const { Client } = require("@solana-tracker/data-api");
 const CONFIG = require("../config");
-
-const client = new Client(CONFIG.SOL_TRACKER_API_KEY);
+const { searchTokens } = require("../utils/solanatracker-api");
 
 // Internal configuration defaults
 const DEFAULT_RANGE_PCT = 0.3; // ±30% for marketCap/liquidity searches
 const DEFAULT_CREATION_DAYS_WINDOW = 14; // ±14 days around creation
-const DEFAULT_LIMIT = 20;
+// Limit now sourced from CONFIG.LIMITS.SIMILAR_TOKENS with fallback
+const DEFAULT_LIMIT = CONFIG.LIMITS.SIMILAR_TOKENS || 20;
 
 /**
  * @typedef {Object} SimilarToken
@@ -130,27 +129,6 @@ function getSimilarTokensAnalytics(tokens) {
   };
 }
 
-/**
- * Fetch tokens from /search endpoint.
- * @param {Object} params - query parameters
- * @returns {Promise<any[]>}
- */
-async function searchTokens(params) {
-  const apiKey = CONFIG.SOL_TRACKER_API_KEY;
-  if (!apiKey) return [];
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v === undefined || v === null || v === '') continue;
-    qs.append(k, String(v));
-  }
-  const url = `https://data.solanatracker.io/search?${qs.toString()}`;
-  try {
-    const res = await fetch(url, { headers: { 'x-api-key': apiKey } });
-    if (!res.ok) return [];
-    const json = await res.json();
-    return Array.isArray(json?.data) ? json.data : [];
-  } catch (_) { return []; }
-}
 
 /**
  * Build min/max range around a value.
@@ -174,7 +152,7 @@ function buildRange(value, pct) {
 async function getSimilarTokens(tokenAddress, tokenData = {}, options = {}) {
   try {
     console.log(`[similar-tokens] Finding similar tokens for ${tokenAddress}`);
-    const limit = options.limit || DEFAULT_LIMIT;
+    const limit = options.limit || CONFIG.LIMITS.SIMILAR_TOKENS || DEFAULT_LIMIT;
     const rangePct = options.rangePct ?? DEFAULT_RANGE_PCT;
     const creationDaysWindow = options.creationDaysWindow || DEFAULT_CREATION_DAYS_WINDOW;
 

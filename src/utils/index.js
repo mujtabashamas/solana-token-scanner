@@ -8,6 +8,7 @@ const bundleAnalyzer = require("./bundle-analyzer");
 const walletAnalyzer = require("./wallet-analyzer");
 const transactionAnalyzer = require("./transaction-analyzer");
 const heliusHelpers = require("./helius-helpers");
+const solanaTrackerApi = require("./solanatracker-api");
 
 module.exports = {
   // Bundle Analyzer
@@ -25,4 +26,8 @@ module.exports = {
   // Helius Helpers
   ...heliusHelpers,
   heliusHelpers
+  ,
+  // SolanaTracker API Utilities
+  ...solanaTrackerApi,
+  solanaTrackerApi
 };

@@ -34,7 +34,7 @@
 
 const CONFIG = require("../config");
 const { detectWhaleWallet, calculateProfitability } = require("../utils/wallet-analyzer");
-const { fetchAllTokenHoldersPaginated } = require("./fresh-wallets.module");
+const { fetchTokenHoldersPaginated, fetchWalletBasic, fetchWalletTokenPnl } = require("../utils/solanatracker-api");
 
 // Whale tier thresholds (in USD)
 const WHALE_TIERS = {
@@ -92,31 +92,6 @@ const WHALE_TIERS = {
  * @param {string} wallet
  * @returns {Promise<Object|null>}
  */
-async function fetchWalletBasic(wallet) {
-  if (!CONFIG.SOL_TRACKER_API_KEY) return null;
-  const url = `https://data.solanatracker.io/wallet/${wallet}/basic`;
-  try {
-    const res = await fetch(url, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (_) { return null; }
-}
-
-/**
- * Fetch token-specific PnL for a wallet.
- * @param {string} wallet
- * @param {string} token
- * @returns {Promise<Object|null>}
- */
-async function fetchWalletTokenPnl(wallet, token) {
-  if (!CONFIG.SOL_TRACKER_API_KEY) return null;
-  const url = `https://data.solanatracker.io/pnl/${wallet}/${token}`;
-  try {
-    const res = await fetch(url, { headers: { 'x-api-key': CONFIG.SOL_TRACKER_API_KEY } });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (_) { return null; }
-}
 
 /**
  * Create empty whale wallet data result.
@@ -262,38 +237,79 @@ async function checkIfWhale(tokenAddress, holder, minPortfolioValue) {
  * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number }} [options]
  * @returns {Promise<WhaleWalletsResult>}
  */
+/**
+ * Identify whale wallets. Supports pre-fetched holders via options.holders.
+ * @param {string} tokenAddress
+ * @param {number} [minPortfolioValue=WHALE_TIERS.MEDIUM]
+ * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array }} [options]
+ * @returns {Promise<WhaleWalletsResult>}
+ */
 async function getWhaleWallets(tokenAddress, minPortfolioValue = WHALE_TIERS.MEDIUM, options = {}) {
   try {
-    console.log(`[whale-wallets] Identifying whale wallets for token ${tokenAddress}`);
-    const pageLimit = options.pageLimit || 5000;
-    const maxPages = options.maxPages || 50;
-    const concurrency = options.concurrency || 10;
-    const holders = await fetchAllTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
-    console.log(holders[0])
+    const rawPageLimit = options.pageLimit || CONFIG.LIMITS.HOLDER_PAGE_SIZE;
+    const pageLimit = Math.min(rawPageLimit, CONFIG.LIMITS.HOLDER_PAGE_SIZE);
+    const rawMaxPages = options.maxPages || CONFIG.LIMITS.HOLDER_MAX_PAGES;
+    const maxPages = Math.min(rawMaxPages, CONFIG.LIMITS.HOLDER_MAX_PAGES);
+    const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
+    const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
+    const effectiveLimit = options.limit || CONFIG.LIMITS.WHALE_WALLETS || 50;
+    const provided = Array.isArray(options.holders) ? options.holders : null;
+    let holders;
+    if (provided) {
+      console.log(`[whale-wallets] Using pre-fetched holders (count=${provided.length}) for ${tokenAddress}`);
+      holders = provided;
+    } else {
+      console.log(`[whale-wallets] Fetching holders for ${tokenAddress}`);
+      holders = await fetchTokenHoldersPaginated(tokenAddress, pageLimit, maxPages);
+    }
     if (!holders.length) {
       console.log(`[whale-wallets] No holder data available for ${tokenAddress}`);
       return createEmptyWhaleWalletData();
     }
-
-    const whales = [];
-    for (let i = 0; i < holders.length; i += concurrency) {
-      const batch = holders.slice(i, i + concurrency);
-      const results = await Promise.allSettled(batch.map(h => checkIfWhale(tokenAddress, h, minPortfolioValue)));
-      for (const r of results) {
-        if (r.status === 'fulfilled' && r.value) whales.push(r.value);
-      }
-    }
-    whales.sort((a,b) => (b.whaleInfo.portfolioValue - a.whaleInfo.portfolioValue));
-    console.log(`[whale-wallets] Found ${whales.length} whale wallets (scanned ${holders.length} holders)`);
-    return { wallets: whales, analytics: getWhaleWalletStats(whales), analyzed_at: new Date() };
+    const full = await classifyWhaleWallets(tokenAddress, holders, minPortfolioValue, { concurrency });
+    const wallets = full.slice(0, effectiveLimit);
+    return { wallets, analytics: getWhaleWalletStats(wallets), analyzed_at: new Date() };
   } catch (error) {
     console.error(`[whale-wallets] Error identifying whale wallets for ${tokenAddress}:`, error);
     return createEmptyWhaleWalletData();
   }
 }
 
+/**
+ * Classify existing holders array for whale status only.
+ * @param {string} tokenAddress
+ * @param {Array} holders
+ * @param {number} [minPortfolioValue=WHALE_TIERS.MEDIUM]
+ * @param {{ concurrency?: number }} [options]
+ * @returns {Promise<WhaleWalletRecord[]>}
+ */
+async function classifyWhaleWallets(tokenAddress, holders, minPortfolioValue = WHALE_TIERS.MEDIUM, options = {}) {
+  const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
+  const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
+  const pnlLimit = CONFIG.LIMITS.MAX_PNL_CALLS_PER_RUN;
+  let pnlCalls = 0;
+  const whales = [];
+  for (let i = 0; i < holders.length; i += concurrency) {
+    if (pnlCalls >= pnlLimit) {
+      console.log('[whale-wallets] PnL call budget reached, stopping early');
+      break;
+    }
+    const batch = holders.slice(i, i + concurrency);
+    const results = await Promise.allSettled(batch.map(async h => {
+      if (pnlCalls >= pnlLimit) return null;
+      pnlCalls++;
+      return checkIfWhale(tokenAddress, h, minPortfolioValue);
+    }));
+    for (const r of results) if (r.status === 'fulfilled' && r.value) whales.push(r.value);
+  }
+  whales.sort((a,b) => b.whaleInfo.portfolioValue - a.whaleInfo.portfolioValue);
+  console.log(`[whale-wallets] classifyWhaleWallets: ${whales.length} whales out of ${holders.length}`);
+  return whales;
+}
+
 module.exports = {
   getWhaleWallets,
+  classifyWhaleWallets,
   checkIfWhale,
   getWhaleWalletStats,
   createEmptyWhaleWalletData,
