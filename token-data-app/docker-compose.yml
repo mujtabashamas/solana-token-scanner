@@ -1,0 +1,86 @@
+services:
+  # NATS Server (App)
+  nats-server-app:
+    image: nats:2.10.24
+    container_name: token-data-nats-app
+    restart: unless-stopped
+    command: ['-c', '/etc/nats/nats-config.conf']
+    volumes:
+      - ./nats-app-config.conf:/etc/nats/nats-config.conf
+      - jetstream_data_app:/data/jetstream
+    ports:
+      - "4222:4222"
+      - "6222:6222"
+      - "8222:8222"
+    networks:
+      - token-data-network
+
+  # NATS Server (Worker)
+  nats-server-worker:
+    image: nats:2.10.24
+    container_name: token-data-nats-worker
+    restart: unless-stopped
+    command: ['-c', '/etc/nats/nats-config.conf']
+    volumes:
+      - ./nats-worker-config.conf:/etc/nats/nats-config.conf
+      - jetstream_data_worker:/data/jetstream
+    ports:
+      - "4223:4222"
+      - "6223:6223"
+      - "8223:8223"
+    networks:
+      - token-data-network
+
+  # Token Data App Service
+  token-data-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: token-data-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      PORT: 3000
+      APP_NAME: TOKEN_DATA_SERVICE
+      POSTGRES_MASTER_URL: ${POSTGRES_MASTER_URL}/token_${DB_PREFIX}
+      POSTGRES_REPLICA_URL: ${POSTGRES_REPLICA_URL}/token_${DB_PREFIX}
+      REDIS_URL: ${REDIS_URL}
+      NATS_APP_URL: nats-server-app:4222
+      NATS_WORKER_URL: nats-server-worker:4222
+      NATS_USER: ${NATS_USER:-natser}
+      NATS_PASSWORD: ${NATS_PASSWORD:-natser}
+      NATS_APP_SUBJECT: ${NATS_APP_SUBJECT:-NATS.APP.TOKEN_DATA.>}
+      NATS_APP_SUBJECT_GROUP: ${NATS_APP_SUBJECT_GROUP:-NATS.APP.TOKEN_DATA.GROUP}
+      NATS_WORKER_SUBJECT: ${NATS_WORKER_SUBJECT:-NATS.WORKER.TOKEN_DATA.>}
+      NATS_WORKER_SUBJECT_GROUP: ${NATS_WORKER_SUBJECT_GROUP:-NATS.WORKER.TOKEN_DATA.GROUP}
+      NATS_TIMEOUT: ${NATS_TIMEOUT:-60000}
+      SOLANA_RPC_URL: ${SOLANA_RPC_URL}
+      RPCFAST_X_TOKEN: ${RPCFAST_X_TOKEN}
+      BITQUERY_ACCESS_TOKEN: ${BITQUERY_ACCESS_TOKEN}
+      SOL_TRACKER_API_KEY: ${SOL_TRACKER_API_KEY}
+      SOL_TRACKER_WS_URL: ${SOL_TRACKER_WS_URL}
+      DEXSCREENER_API_URL: ${DEXSCREENER_API_URL}
+      BITQUERY_ENDPOINT: ${BITQUERY_ENDPOINT}
+      HELIUS_API_SERVER: ${HELIUS_API_SERVER}
+      HELIUS_RPC_SERVER: ${HELIUS_RPC_SERVER}
+      HELIUS_API_KEY: ${HELIUS_API_KEY}
+      PUMPFUN_API_URL: ${PUMPFUN_API_URL}
+      ZENROWS_API_KEY: ${ZENROWS_API_KEY}
+
+    depends_on:
+      - nats-server-app
+      - nats-server-worker
+    networks:
+      - token-data-network
+
+volumes:
+  jetstream_data_app:
+    driver: local
+  jetstream_data_worker:
+    driver: local
+
+networks:
+  token-data-network:
+    driver: bridge
