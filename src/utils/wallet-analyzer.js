@@ -245,6 +245,22 @@ function calculateProfitability(wallet) {
   };
 }
 
+/**
+ * Build wallet -> holdingPct map from holders array.
+ * Handles multiple holder data formats for compatibility.
+ * @param {any[]} holders - Array of holder objects
+ * @returns {Map<string, number>} Map of wallet address to holding percentage
+ */
+function buildHoldersMap(holders) {
+  const map = new Map();
+  for (const h of holders) {
+    const wallet = h.wallet || h.address || h.owner;
+    const pct = h.percentage ?? h.pct ?? h.holdingPercentage ?? h.amount ?? 0;
+    if (wallet) map.set(wallet, pct);
+  }
+  return map;
+}
+
 module.exports = {
   calculateWalletRiskScore,
   classifyWallet,
@@ -252,4 +268,5 @@ module.exports = {
   detectWhaleWallet,
   analyzeTradingBehavior,
   calculateProfitability,
+  buildHoldersMap,
 };

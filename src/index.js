@@ -44,7 +44,10 @@ module.exports = {
 
   // Bundle Detection
   bundleChecker,
+  getBundleAnalysis: bundleChecker.getBundleAnalysis,
+  getBundleAnalytics: bundleChecker.getBundleAnalytics,
   detectBundles: bundleChecker.detectBundles,
+  detectSnipers: bundleChecker.detectSnipers,
 
   // Top Holders Analysis
   topHolders,
@@ -97,7 +100,7 @@ module.exports = {
 
     // Run all modules in parallel
     const [bundles, holders, buyers, history] = await Promise.allSettled([
-      this.detectBundles(tokenAddress),
+      this.getBundleAnalysis(tokenAddress, options.bundleOptions),
       this.getTopHolders(tokenAddress, options.topHoldersLimit),
       this.getEarlyBuyers(tokenAddress, options.earlyBuyersLimit),
       options.devAddress

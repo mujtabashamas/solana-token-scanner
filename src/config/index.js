@@ -40,13 +40,11 @@ module.exports = {
 
   // Bundle Detection Configuration
   BUNDLE_DETECTION: {
-    MIN_WALLETS: parseInt(process.env.BUNDLE_MIN_WALLETS) || 3,
-    TIMING_THRESHOLD_MS:
-      parseInt(process.env.BUNDLE_TIMING_THRESHOLD_MS) || 5000,
-    AMOUNT_SIMILARITY_THRESHOLD:
-      parseFloat(process.env.BUNDLE_AMOUNT_SIMILARITY_THRESHOLD) || 0.15,
-    CONFIDENCE_THRESHOLD:
-      parseFloat(process.env.BUNDLE_CONFIDENCE_THRESHOLD) || 0.7,
+    MIN_WALLETS: parseInt(process.env.BUNDLE_MIN_WALLETS) || 2,
+    SNIPER_WINDOW_MS: parseInt(process.env.SNIPER_WINDOW_MS) || 30000,
+    INSIDER_MAX_DEPTH: parseInt(process.env.INSIDER_MAX_DEPTH) || 3,
+    INSIDER_TX_LIMIT: parseInt(process.env.INSIDER_TX_LIMIT) || 200,
+    TRADES_MAX_PAGES: parseInt(process.env.BUNDLE_TRADES_MAX_PAGES) || 50,
   },
 
   // Wallet Classification Thresholds

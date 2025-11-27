@@ -7,6 +7,13 @@ let HELIUS_WARNED = false;
 // ------------------------------
 // Helius direct transaction API
 // ------------------------------
+
+/**
+ * Make a JSON-RPC request to Helius enhanced API.
+ * @param {string} method - RPC method name
+ * @param {any[]} params - RPC parameters
+ * @returns {Promise<any|null>} Result or null on error
+ */
 async function heliusRpcRequest(method, params) {
   if (!CONFIG.HELIUS_RPC_URL) return null;
   try {
@@ -17,10 +24,111 @@ async function heliusRpcRequest(method, params) {
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data.result || null;
+    if (data.error) {
+      console.error(`[helius] API error: ${data.error.message}`);
+      return null;
+    }
+    return data.result ?? null;
   } catch (e) {
+    console.error(`[helius] Request error: ${e.message}`);
     return null;
   }
+}
+
+/**
+ * Fetch wallet transactions via Helius enhanced API (getTransactionsForAddress).
+ * Paginates automatically when limit > 100 (Helius max per request).
+ * @param {string} wallet - Wallet address
+ * @param {{ sortOrder?: 'asc'|'desc', limit?: number, beforeBlockTime?: number, afterBlockTime?: number }} opts
+ * @returns {Promise<any[]>} Array of transactions
+ */
+async function fetchWalletTransactions(wallet, opts = {}) {
+  const { sortOrder = "asc", limit = 100, beforeBlockTime, afterBlockTime } = opts;
+  const HELIUS_MAX_LIMIT = 100;
+  
+  // Build base filters (Helius expects blockTime in seconds)
+  const baseFilters = {};
+  if (beforeBlockTime) {
+    const btSeconds = beforeBlockTime > 1e12 ? Math.floor(beforeBlockTime / 1000) : beforeBlockTime;
+    baseFilters.blockTime = { ...(baseFilters.blockTime || {}), lte: btSeconds };
+  }
+  if (afterBlockTime) {
+    const atSeconds = afterBlockTime > 1e12 ? Math.floor(afterBlockTime / 1000) : afterBlockTime;
+    baseFilters.blockTime = { ...(baseFilters.blockTime || {}), gte: atSeconds };
+  }
+  
+  const allTransactions = [];
+  let remaining = limit;
+  let cursor = null;
+  
+  while (remaining > 0) {
+    const pageLimit = Math.min(remaining, HELIUS_MAX_LIMIT);
+    const requestParams = {
+      transactionDetails: "full",
+      sortOrder,
+      limit: pageLimit,
+      ...(Object.keys(baseFilters).length ? { filters: baseFilters } : {}),
+    };
+    
+    // Helius pagination: pass cursor separately as third element in params array
+    const params = cursor ? [wallet, requestParams, cursor] : [wallet, requestParams];
+    const result = await heliusRpcRequest("getTransactionsForAddress", params);
+    const transactions = Array.isArray(result?.data) ? result.data : [];
+    
+    if (transactions.length === 0) break;
+    
+    allTransactions.push(...transactions);
+    remaining -= transactions.length;
+    
+    // Get cursor for next page from response
+    cursor = result?.cursor || null;
+    
+    // If no cursor or we got fewer than requested, no more data available
+    if (!cursor || transactions.length < pageLimit) break;
+  }
+  
+  return allTransactions;
+}
+
+/**
+ * Extract SPL token transfers from Helius transaction data.
+ * Uses delta calculation to find recipients (accounts with positive balance change).
+ * @param {any[]} txs - Array of Helius transactions
+ * @param {string} tokenMint - Token mint address to filter
+ * @param {string} senderWallet - Sender wallet to filter transfers from
+ * @returns {{ recipient: string, amount: number, blockTime: number }[]}
+ */
+function extractTokenTransfers(txs, tokenMint, senderWallet) {
+  const transfers = [];
+  for (const tx of txs) {
+    const blockTime = tx.blockTime || 0;
+    const tokenBalances = tx.meta?.postTokenBalances || [];
+    const preBalances = tx.meta?.preTokenBalances || [];
+    
+    // Build map of account owner -> delta for this token
+    const deltaMap = new Map();
+    for (const post of tokenBalances) {
+      if (post.mint !== tokenMint) continue;
+      const owner = post.owner;
+      const postAmt = Number(post.uiTokenAmount?.uiAmount ?? 0);
+      deltaMap.set(owner, (deltaMap.get(owner) || 0) + postAmt);
+    }
+    for (const pre of preBalances) {
+      if (pre.mint !== tokenMint) continue;
+      const owner = pre.owner;
+      const preAmt = Number(pre.uiTokenAmount?.uiAmount ?? 0);
+      deltaMap.set(owner, (deltaMap.get(owner) || 0) - preAmt);
+    }
+    
+    // Recipients are those with positive delta (excluding sender)
+    for (const [owner, delta] of deltaMap) {
+      if (owner === senderWallet) continue;
+      if (delta > 0) {
+        transfers.push({ recipient: owner, amount: delta, blockTime });
+      }
+    }
+  }
+  return transfers;
 }
 
 // Parse funding (first inbound system transfer) from a Helius transaction object
@@ -129,5 +237,9 @@ async function getFreshWalletFundingData(walletAddress, maxAgeDays) {
 }
 
 module.exports = {
+  heliusRpcRequest,
+  fetchWalletTransactions,
+  extractTokenTransfers,
+  parseFundingFromHeliusTx,
   getFreshWalletFundingData,
 };
