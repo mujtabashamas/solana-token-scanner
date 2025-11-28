@@ -25,6 +25,7 @@ getBundleAnalysis(tokenAddress, options?)
 | `options.insiderMaxDepth` | `number` | ❌ | Max recursion depth for insider detection (default: 3) |
 | `options.holders` | `any[]` | ❌ | Pre-fetched holders array (optimization) |
 | `options.tradesMaxPages` | `number` | ❌ | Max pages of trades to fetch (default: 50) |
+| `options.tokenInfo` | `object` | ❌ | Pre-fetched token info `{ token, pools }` (optimization) |
 
 ### Output: `BundleAnalysisResult`
 
@@ -219,6 +220,7 @@ getFreshWallets(tokenAddress, options?)
 | `options.maxPages` | `number` | ❌ | Max pages to fetch |
 | `options.concurrency` | `number` | ❌ | Parallel requests |
 | `options.holders` | `any[]` | ❌ | Pre-fetched holders (optimization) |
+| `options.tokenInfo` | `object` | ❌ | Pre-fetched token info `{ creationTimestamp }` (optimization) |
 
 #### Freshness Threshold Modes (in priority order)
 1. **`beforeTimestamp`** - Wallet is fresh if it has no transactions before this Unix timestamp

@@ -465,7 +465,7 @@ function computeAnalytics(bundles, insiders, snipers) {
 /**
  * Perform comprehensive bundle analysis: bundles (global), insiders & snipers (per pool).
  * @param {string} tokenAddress
- * @param {{ bundleMinWallets?: number, sniperWindowMs?: number, insiderMaxDepth?: number, holders?: any[], tradesMaxPages?: number }} [options]
+ * @param {{ bundleMinWallets?: number, sniperWindowMs?: number, insiderMaxDepth?: number, holders?: any[], tradesMaxPages?: number, tokenInfo?: { token: any, pools: PoolInfo[] } }} [options]
  * @returns {Promise<BundleAnalysisResult>}
  */
 async function getBundleAnalysis(tokenAddress, options = {}) {
@@ -477,8 +477,14 @@ async function getBundleAnalysis(tokenAddress, options = {}) {
   try {
     console.log(`[bundle-checker] Starting analysis for ${tokenAddress}`);
 
-    // 1. Fetch token info (all pools with deployers and creation times)
-    const tokenInfo = await fetchTokenInfo(tokenAddress);
+    // 1. Fetch token info (all pools with deployers and creation times) or use provided
+    let tokenInfo;
+    if (options.tokenInfo && options.tokenInfo.pools) {
+      tokenInfo = options.tokenInfo;
+      console.log(`[bundle-checker] Using pre-fetched tokenInfo (${tokenInfo.pools.length} pools)`);
+    } else {
+      tokenInfo = await fetchTokenInfo(tokenAddress);
+    }
     const { pools: rawPools } = tokenInfo;
     console.log(`[bundle-checker] Found ${rawPools.length} pools for ${tokenAddress}`);
 

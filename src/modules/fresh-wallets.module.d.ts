@@ -40,6 +40,8 @@ export interface FreshWalletsOptions extends FreshnessOptions {
   limit?: number;
   /** Unix timestamp (seconds) - wallet must not have activity before this time. Alias for thresholdTimestamp */
   beforeTimestamp?: number;
+  /** Pre-fetched token info to avoid redundant API calls */
+  tokenInfo?: { creationTimestamp?: number };
 }
 
 /**

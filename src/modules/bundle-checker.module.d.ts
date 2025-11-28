@@ -94,6 +94,8 @@ export interface BundleAnalysisOptions {
   insiderMaxDepth?: number;
   holders?: any[];
   tradesMaxPages?: number;
+  /** Pre-fetched token info to avoid redundant API calls */
+  tokenInfo?: TokenInfo;
 }
 
 export interface TokenInfo {
