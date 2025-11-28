@@ -163,7 +163,13 @@ function parseFundingFromHeliusTx(tx, walletAddress) {
   return { funded: 0, from: 'Unknown', fromAddress: 'Unknown' };
 }
 
-async function heliusFreshScan(walletAddress, maxAgeDays) {
+/**
+ * Scan wallet for freshness based on a threshold timestamp.
+ * @param {string} walletAddress - Wallet to scan
+ * @param {number} thresholdTimestamp - Unix timestamp (seconds). Wallet is fresh if no activity before this time.
+ * @returns {Promise<{funded: number, fromAddress: string, date: string, ageInDays: number}|null>}
+ */
+async function heliusFreshScan(walletAddress, thresholdTimestamp) {
   if (!CONFIG.HELIUS_RPC_URL) {
     if (!HELIUS_WARNED) {
       console.warn('[fresh-wallets] HELIUS_API_KEY missing; cannot classify freshness');
@@ -173,8 +179,9 @@ async function heliusFreshScan(walletAddress, maxAgeDays) {
   }
   let pubkey;
   try { pubkey = new PublicKey(walletAddress); } catch (e) { return null; }
-  const nowSec = Math.floor(Date.now() / 1000);
-  const thresholdTimeSec = nowSec - Math.floor(maxAgeDays * 24 * 60 * 60);
+  
+  // thresholdTimestamp is already in seconds
+  const thresholdTimeSec = thresholdTimestamp;
 
   // Phase 1: explicit query for any transaction strictly older than threshold.
   const olderResult = await heliusRpcRequest('getTransactionsForAddress', [
@@ -240,16 +247,35 @@ async function heliusFreshScan(walletAddress, maxAgeDays) {
 }
 
 /**
- * Assess whether a wallet is "fresh" based on absence of activity before the maxAgeDays threshold.
+ * Assess whether a wallet is "fresh" based on absence of activity before a threshold.
+ * Supports two modes:
+ * 1. maxAgeDays - wallet must be younger than X days from now
+ * 2. thresholdTimestamp - wallet must not have activity before this Unix timestamp (seconds)
+ * 
  * If any signature exists older than the threshold => not fresh (returns null).
  * Otherwise returns funding info from the earliest signature within the threshold window.
  * @param {string} walletAddress
- * @param {number} maxAgeDays
- * @param {{batchLimit?:number,maxBatches?:number}} options
+ * @param {{ maxAgeDays?: number, thresholdTimestamp?: number }} options
  * @returns {Promise<null|{funded:number,fromAddress:string,date:string,ageInDays:number}>}
  */
-async function getFreshWalletFundingData(walletAddress, maxAgeDays) {
-  return heliusFreshScan(walletAddress, maxAgeDays);
+async function getFreshWalletFundingData(walletAddress, options = {}) {
+  const { maxAgeDays, thresholdTimestamp } = options;
+  
+  let thresholdSec;
+  if (thresholdTimestamp !== undefined) {
+    // Use provided timestamp directly (normalize to seconds if in ms)
+    thresholdSec = thresholdTimestamp > 1e12 ? Math.floor(thresholdTimestamp / 1000) : thresholdTimestamp;
+  } else if (maxAgeDays !== undefined) {
+    // Calculate threshold from maxAgeDays
+    const nowSec = Math.floor(Date.now() / 1000);
+    thresholdSec = nowSec - Math.floor(maxAgeDays * 24 * 60 * 60);
+  } else {
+    // No threshold provided - caller should handle this case
+    console.warn('[fresh-wallets] getFreshWalletFundingData called without maxAgeDays or thresholdTimestamp');
+    return null;
+  }
+  
+  return heliusFreshScan(walletAddress, thresholdSec);
 }
 
 module.exports = {

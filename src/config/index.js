@@ -36,6 +36,7 @@ module.exports = {
     GLOBAL_CONCURRENCY: parseInt(process.env.GLOBAL_CONCURRENCY_LIMIT) || 10,
     HOLDER_PAGE_SIZE: parseInt(process.env.HOLDER_PAGE_SIZE) || 5000,
     HOLDER_MAX_PAGES: parseInt(process.env.HOLDER_MAX_PAGES) || 50,
+    MAX_PNL_CALLS_PER_RUN: parseInt(process.env.MAX_PNL_CALLS_PER_RUN) || 500,
   },
 
   // Bundle Detection Configuration

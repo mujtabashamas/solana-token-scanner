@@ -15,7 +15,9 @@ const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
     process.exit(0);
   }
 
-  const result = await getFreshWallets(token, 7, { pageLimit: 10, maxPages: 2});
+  // Test 1: Using maxAgeDays (legacy mode)
+  console.log("\n[LIVE TEST] Test 1: Using maxAgeDays=7");
+  const result = await getFreshWallets(token, { maxAgeDays: 7, pageLimit: 50, maxPages: 1 });
   assert(result && typeof result === "object", "result should be an object");
   assert(Array.isArray(result.wallets), "result.wallets should be an array");
   assert(result.analytics && typeof result.analytics === "object", "result.analytics should be an object");
@@ -23,7 +25,14 @@ const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
 
   console.log("[LIVE TEST] Fresh wallets sample:", result.wallets.slice(0, 5));
   console.log("[LIVE TEST] Fresh wallets analytics:", result.analytics);
-  console.log("Fresh Wallets live integration test: PASS");
+  
+  // Test 2: Using default mode (token creation time)
+  console.log("\n[LIVE TEST] Test 2: Using default mode (token creation time)");
+  const result2 = await getFreshWallets(token, { pageLimit: 50, maxPages: 1 });
+  assert(result2 && typeof result2 === "object", "result2 should be an object");
+  console.log("[LIVE TEST] Fresh wallets with token creation threshold:", result2.analytics);
+  
+  console.log("\nFresh Wallets live integration test: PASS");
 })().catch((e) => {
   console.error("Fresh Wallets live integration test: FAIL");
   console.error(e);

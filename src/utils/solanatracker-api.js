@@ -160,6 +160,24 @@ async function searchTokens(params) {
   return Array.isArray(data.data) ? data.data : [];
 }
 
+/**
+ * Fetch token info including creation time.
+ * @param {string} tokenAddress
+ * @returns {Promise<{ token: any, creationTimestamp: number|null }>}
+ */
+async function fetchTokenInfo(tokenAddress) {
+  const res = await apiGet(`/tokens/${tokenAddress}`);
+  if (!res || !res.token) return { token: null, creationTimestamp: null };
+  
+  // Extract creation timestamp from token.creation.created_time
+  const creationTimestamp = res.token?.creation?.created_time || null;
+  
+  return {
+    token: res.token,
+    creationTimestamp,
+  };
+}
+
 module.exports = {
   apiGet,
   fetchWalletBasic,
@@ -167,4 +185,5 @@ module.exports = {
   fetchPriceAtTimestamp,
   fetchTokenHoldersPaginated,
   searchTokens,
+  fetchTokenInfo,
 };

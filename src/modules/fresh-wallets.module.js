@@ -31,7 +31,7 @@
 const CONFIG = require("../config");
 const { calculateWalletRiskScore } = require("../utils/wallet-analyzer");
 const { getFreshWalletFundingData } = require("../utils/helius-helpers");
-const { fetchWalletTokenPnl, fetchPriceAtTimestamp, fetchTokenHoldersPaginated } = require("../utils/solanatracker-api");
+const { fetchWalletTokenPnl, fetchPriceAtTimestamp, fetchTokenHoldersPaginated, fetchTokenInfo } = require("../utils/solanatracker-api");
 
 // WSOL mint used for SOL historical pricing queries
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
@@ -86,12 +86,17 @@ const FRESH_WALLET_MAX_AGE_DAYS =
 /**
  * Identify fresh wallets, optionally using pre-fetched holders.
  * If options.holders provided, skips internal holders fetch.
+ * 
+ * Freshness threshold modes (in priority order):
+ * 1. beforeTimestamp - wallet must not have transactions before this Unix timestamp
+ * 2. maxAgeDays - wallet must be younger than X days from now
+ * 3. Default - fetches token creation time and uses that as threshold
+ * 
  * @param {string} tokenAddress
- * @param {number} [maxAgeDays=FRESH_WALLET_MAX_AGE_DAYS]
- * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array }} [options]
+ * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array, maxAgeDays?: number, beforeTimestamp?: number }} [options]
  * @returns {Promise<FreshWalletsResult>}
  */
-async function getFreshWallets(tokenAddress, maxAgeDays = FRESH_WALLET_MAX_AGE_DAYS, options = {}) {
+async function getFreshWallets(tokenAddress, options = {}) {
   try {
     const rawPageLimit = options.pageLimit || CONFIG.LIMITS.HOLDER_PAGE_SIZE;
     const paginationLimit = Math.min(rawPageLimit, CONFIG.LIMITS.HOLDER_PAGE_SIZE);
@@ -101,6 +106,29 @@ async function getFreshWallets(tokenAddress, maxAgeDays = FRESH_WALLET_MAX_AGE_D
     const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
     const effectiveLimit = options.limit || CONFIG.LIMITS.FRESH_WALLETS || 50;
     const provided = Array.isArray(options.holders) ? options.holders : null;
+    
+    // Determine freshness threshold
+    let freshnessOptions = {};
+    if (options.beforeTimestamp !== undefined) {
+      freshnessOptions.thresholdTimestamp = options.beforeTimestamp;
+      console.log(`[fresh-wallets] Using beforeTimestamp: ${options.beforeTimestamp} (${new Date(options.beforeTimestamp * 1000).toISOString()})`);
+    } else if (options.maxAgeDays !== undefined) {
+      freshnessOptions.maxAgeDays = options.maxAgeDays;
+      console.log(`[fresh-wallets] Using maxAgeDays: ${options.maxAgeDays}`);
+    } else {
+      // Fetch token creation time as default threshold
+      console.log(`[fresh-wallets] No threshold provided, fetching token creation time for ${tokenAddress}`);
+      const tokenInfo = await fetchTokenInfo(tokenAddress);
+      if (tokenInfo.creationTimestamp) {
+        freshnessOptions.thresholdTimestamp = tokenInfo.creationTimestamp;
+        console.log(`[fresh-wallets] Using token creation time: ${tokenInfo.creationTimestamp} (${new Date(tokenInfo.creationTimestamp * 1000).toISOString()})`);
+      } else {
+        // Fallback to default maxAgeDays if token creation time not available
+        freshnessOptions.maxAgeDays = FRESH_WALLET_MAX_AGE_DAYS;
+        console.log(`[fresh-wallets] Token creation time not available, falling back to maxAgeDays: ${FRESH_WALLET_MAX_AGE_DAYS}`);
+      }
+    }
+    
     let holders;
     if (provided) {
       console.log(`[fresh-wallets] Using pre-fetched holders (count=${provided.length}) for ${tokenAddress}`);
@@ -113,7 +141,7 @@ async function getFreshWallets(tokenAddress, maxAgeDays = FRESH_WALLET_MAX_AGE_D
       console.log(`[fresh-wallets] No holder data available for ${tokenAddress}`);
       return createEmptyFreshWalletData();
     }
-    const walletsFull = await classifyFreshWallets(tokenAddress, holders, maxAgeDays, { concurrency });
+    const walletsFull = await classifyFreshWallets(tokenAddress, holders, freshnessOptions, { concurrency });
     const wallets = walletsFull.slice(0, effectiveLimit);
     return { wallets, analytics: getFreshWalletStats(wallets), analyzed_at: new Date() };
   } catch (error) {
@@ -126,11 +154,21 @@ async function getFreshWallets(tokenAddress, maxAgeDays = FRESH_WALLET_MAX_AGE_D
  * Classify an existing holders array for freshness only (no fetch).
  * @param {string} tokenAddress
  * @param {Array} holders
- * @param {number} [maxAgeDays=FRESH_WALLET_MAX_AGE_DAYS]
+ * @param {{ maxAgeDays?: number, thresholdTimestamp?: number }} [freshnessOptions]
  * @param {{ concurrency?: number }} [options]
  * @returns {Promise<FreshWalletRecord[]>}
  */
-async function classifyFreshWallets(tokenAddress, holders, maxAgeDays = FRESH_WALLET_MAX_AGE_DAYS, options = {}) {
+async function classifyFreshWallets(tokenAddress, holders, freshnessOptions = {}, options = {}) {
+  // Handle legacy call signature: classifyFreshWallets(token, holders, maxAgeDays, options)
+  if (typeof freshnessOptions === 'number') {
+    freshnessOptions = { maxAgeDays: freshnessOptions };
+  }
+  
+  // Default to FRESH_WALLET_MAX_AGE_DAYS if no options provided
+  if (!freshnessOptions.maxAgeDays && !freshnessOptions.thresholdTimestamp) {
+    freshnessOptions.maxAgeDays = FRESH_WALLET_MAX_AGE_DAYS;
+  }
+  
   const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
   const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
   const pnlBudget = { calls: 0, limit: CONFIG.LIMITS.MAX_PNL_CALLS_PER_RUN };
@@ -141,7 +179,7 @@ async function classifyFreshWallets(tokenAddress, holders, maxAgeDays = FRESH_WA
       break;
     }
     const batch = holders.slice(i, i + concurrency);
-    const results = await Promise.allSettled(batch.map(h => checkIfFresh(tokenAddress, h, maxAgeDays, pnlBudget)));
+    const results = await Promise.allSettled(batch.map(h => checkIfFresh(tokenAddress, h, freshnessOptions, pnlBudget)));
     for (const r of results) if (r.status === 'fulfilled' && r.value) fresh.push(r.value);
   }
   fresh.sort((a,b) => new Date(b.date) - new Date(a.date));
@@ -153,20 +191,21 @@ async function classifyFreshWallets(tokenAddress, holders, maxAgeDays = FRESH_WA
  * Checks if a holder is a fresh wallet
  * @param {string} tokenAddress - Token address
  * @param {Object} holder - Holder data
- * @param {number} maxAgeDays - Maximum age in days
+ * @param {{ maxAgeDays?: number, thresholdTimestamp?: number }} freshnessOptions - Freshness threshold options
  * @returns {Promise<FreshWalletRecord|null>} Fresh wallet data or null
  */
-async function checkIfFresh(tokenAddress, holder, maxAgeDays, budget) {
+async function checkIfFresh(tokenAddress, holder, freshnessOptions, budget) {
   try {
     const walletAddress = holder.wallet || holder.address;
 
     // Use unified fresh scan (Helius filtered first, fallback to legacy signature scan)
-    const rpc = await getFreshWalletFundingData(walletAddress, maxAgeDays);
+    const rpc = await getFreshWalletFundingData(walletAddress, freshnessOptions);
 
     if (!rpc) return null;
 
     const ageInDays = rpc.ageInDays;
-    if (ageInDays === null || ageInDays > maxAgeDays) return null;
+    // For maxAgeDays mode, also validate age (thresholdTimestamp mode already validated in heliusFreshScan)
+    if (freshnessOptions.maxAgeDays !== undefined && (ageInDays === null || ageInDays > freshnessOptions.maxAgeDays)) return null;
 
     // Fetch token-specific PnL for more accurate position metrics
     if (budget && budget.calls >= budget.limit) return null;

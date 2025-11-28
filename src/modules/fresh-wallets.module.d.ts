@@ -25,16 +25,36 @@ export interface FreshWalletsResult {
   analyzed_at: Date;
 }
 
-export interface FreshWalletsOptions {
+export interface FreshnessOptions {
+  /** Maximum age in days - wallet must be younger than this */
+  maxAgeDays?: number;
+  /** Unix timestamp (seconds) - wallet must not have activity before this time */
+  thresholdTimestamp?: number;
+}
+
+export interface FreshWalletsOptions extends FreshnessOptions {
   pageLimit?: number;
   maxPages?: number;
   concurrency?: number;
+  holders?: any[];
+  limit?: number;
+  /** Unix timestamp (seconds) - wallet must not have activity before this time. Alias for thresholdTimestamp */
+  beforeTimestamp?: number;
 }
 
-export declare function getFreshWallets(tokenAddress: string, maxAgeDays?: number, options?: FreshWalletsOptions): Promise<FreshWalletsResult>;
+/**
+ * Identify fresh wallets holding a token.
+ * 
+ * Freshness threshold modes (in priority order):
+ * 1. beforeTimestamp - wallet must not have transactions before this Unix timestamp
+ * 2. maxAgeDays - wallet must be younger than X days from now  
+ * 3. Default - fetches token creation time and uses that as threshold
+ */
+export declare function getFreshWallets(tokenAddress: string, options?: FreshWalletsOptions): Promise<FreshWalletsResult>;
+export declare function classifyFreshWallets(tokenAddress: string, holders: any[], freshnessOptions?: FreshnessOptions | number, options?: { concurrency?: number }): Promise<FreshWalletRecord[]>;
 export declare function getFreshWalletStats(wallets: FreshWalletRecord[]): FreshWalletsAnalytics;
 export declare function createEmptyFreshWalletData(): FreshWalletsResult;
 export declare const FRESH_WALLET_MAX_AGE_DAYS: number;
-export declare function checkIfFresh(tokenAddress: string, holder: any, maxAgeDays: number): Promise<FreshWalletRecord | null>;
+export declare function checkIfFresh(tokenAddress: string, holder: any, freshnessOptions: FreshnessOptions, budget?: any): Promise<FreshWalletRecord | null>;
 export declare function estimateWalletAge(holder: any): number | null;
 export declare function fetchAllTokenHoldersPaginated(tokenAddress: string, pageLimit?: number, maxPages?: number): Promise<any[]>;

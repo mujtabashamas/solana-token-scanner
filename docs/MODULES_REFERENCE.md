@@ -202,21 +202,39 @@ getEarlyBuyers(tokenAddress, limit?)
 **File:** `src/modules/fresh-wallets.module.js`
 
 ### Purpose
-Detects newly created wallets (< N days old) holding the token. Fresh wallets can indicate bot activity or organized buying.
+Detects newly created wallets holding the token. Fresh wallets can indicate bot activity or organized buying.
 
 ### Input
 
 ```javascript
-getFreshWallets(tokenAddress, maxAgeDays?, options?)
+getFreshWallets(tokenAddress, options?)
 ```
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `tokenAddress` | `string` | ✅ | Solana token mint address |
-| `maxAgeDays` | `number` | ❌ | Maximum wallet age in days (default: 7) |
+| `options.maxAgeDays` | `number` | ❌ | Maximum wallet age in days |
+| `options.beforeTimestamp` | `number` | ❌ | Unix timestamp - wallet must not have activity before this |
 | `options.pageLimit` | `number` | ❌ | Holders per page |
 | `options.maxPages` | `number` | ❌ | Max pages to fetch |
 | `options.concurrency` | `number` | ❌ | Parallel requests |
+| `options.holders` | `any[]` | ❌ | Pre-fetched holders (optimization) |
+
+#### Freshness Threshold Modes (in priority order)
+1. **`beforeTimestamp`** - Wallet is fresh if it has no transactions before this Unix timestamp
+2. **`maxAgeDays`** - Wallet is fresh if it's younger than X days from now
+3. **Default** - Automatically fetches token creation time and uses that as threshold
+
+```javascript
+// Mode 1: Wallets created in last 7 days
+await getFreshWallets(token, { maxAgeDays: 7 });
+
+// Mode 2: Wallets created after specific timestamp
+await getFreshWallets(token, { beforeTimestamp: 1737122459 });
+
+// Mode 3: Wallets created after token launch (auto-detected)
+await getFreshWallets(token);
+```
 
 ### Output: `FreshWalletsResult`
 
@@ -252,7 +270,7 @@ getFreshWallets(tokenAddress, maxAgeDays?, options?)
 
 ### Data Sources
 - **Helius RPC:** `getTransactionsForAddress` (for wallet age detection)
-- **SolanaTracker API:** `/tokens/{token}/holders/paginated`, `/pnl/{wallet}/{token}`
+- **SolanaTracker API:** `/tokens/{token}` (for creation time), `/tokens/{token}/holders/paginated`, `/pnl/{wallet}/{token}`
 
 ---
 
