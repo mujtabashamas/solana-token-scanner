@@ -42,6 +42,8 @@ export interface FreshWalletsOptions extends FreshnessOptions {
   beforeTimestamp?: number;
   /** Pre-fetched token info to avoid redundant API calls */
   tokenInfo?: { creationTimestamp?: number };
+  /** Method to fetch holders: 'paginated' (default) or 'top100' */
+  holdersFetchMode?: 'paginated' | 'top100';
 }
 
 /**

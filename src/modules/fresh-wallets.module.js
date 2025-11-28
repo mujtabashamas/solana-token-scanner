@@ -31,7 +31,7 @@
 const CONFIG = require("../config");
 const { calculateWalletRiskScore } = require("../utils/wallet-analyzer");
 const { getFreshWalletFundingData } = require("../utils/helius-helpers");
-const { fetchWalletTokenPnl, fetchPriceAtTimestamp, fetchTokenHoldersPaginated, fetchTokenInfo } = require("../utils/solanatracker-api");
+const { fetchWalletTokenPnl, fetchPriceAtTimestamp, fetchTokenHoldersPaginated, fetchTokenHoldersTop, fetchTokenInfo } = require("../utils/solanatracker-api");
 
 // WSOL mint used for SOL historical pricing queries
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
@@ -93,7 +93,7 @@ const FRESH_WALLET_MAX_AGE_DAYS =
  * 3. Default - fetches token creation time and uses that as threshold
  * 
  * @param {string} tokenAddress
- * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array, maxAgeDays?: number, beforeTimestamp?: number }} [options]
+ * @param {{ pageLimit?: number, maxPages?: number, concurrency?: number, holders?: Array, maxAgeDays?: number, beforeTimestamp?: number, tokenInfo?: { creationTimestamp?: number }, holdersFetchMode?: 'paginated' | 'top100' }} [options]
  * @returns {Promise<FreshWalletsResult>}
  */
 async function getFreshWallets(tokenAddress, options = {}) {
@@ -106,6 +106,7 @@ async function getFreshWallets(tokenAddress, options = {}) {
     const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
     const effectiveLimit = options.limit || CONFIG.LIMITS.FRESH_WALLETS || 50;
     const provided = Array.isArray(options.holders) ? options.holders : null;
+    const holdersFetchMode = options.holdersFetchMode || 'paginated';
     
     // Determine freshness threshold
     let freshnessOptions = {};
@@ -140,8 +141,11 @@ async function getFreshWallets(tokenAddress, options = {}) {
     if (provided) {
       console.log(`[fresh-wallets] Using pre-fetched holders (count=${provided.length}) for ${tokenAddress}`);
       holders = provided;
+    } else if (holdersFetchMode === 'top100') {
+      console.log(`[fresh-wallets] Fetching top 100 holders for ${tokenAddress}`);
+      holders = await fetchTokenHoldersTop(tokenAddress);
     } else {
-      console.log(`[fresh-wallets] Fetching holders for ${tokenAddress}`);
+      console.log(`[fresh-wallets] Fetching paginated holders for ${tokenAddress}`);
       holders = await fetchTokenHoldersPaginated(tokenAddress, paginationLimit, maxPages);
     }
     if (!holders.length) {

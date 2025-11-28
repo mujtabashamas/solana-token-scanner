@@ -221,6 +221,7 @@ getFreshWallets(tokenAddress, options?)
 | `options.concurrency` | `number` | ❌ | Parallel requests |
 | `options.holders` | `any[]` | ❌ | Pre-fetched holders (optimization) |
 | `options.tokenInfo` | `object` | ❌ | Pre-fetched token info `{ creationTimestamp }` (optimization) |
+| `options.holdersFetchMode` | `string` | ❌ | `'paginated'` (default) or `'top100'` |
 
 #### Freshness Threshold Modes (in priority order)
 1. **`beforeTimestamp`** - Wallet is fresh if it has no transactions before this Unix timestamp

@@ -21,15 +21,13 @@
  */
 
 const CONFIG = require("../config");
-const { Client } = require("@solana-tracker/data-api");
+const { fetchTokenHoldersTop, fetchWalletTokenPnl } = require("../utils/solanatracker-api");
 const {
   calculateProfitability,
   classifyWallet,
   calculateWalletRiskScore,
   analyzeTradingBehavior,
 } = require("../utils/wallet-analyzer");
-
-const solanaTrackerClient = new Client({ apiKey: CONFIG.SOL_TRACKER_API_KEY });
 
 /**
  * Top Holders types
@@ -76,18 +74,6 @@ const solanaTrackerClient = new Client({ apiKey: CONFIG.SOL_TRACKER_API_KEY });
  * @property {Date} analyzed_at
  */
 
-async function fetchTokenHolders(tokenAddress) {
-  try {
-    const res = await solanaTrackerClient.getTokenHolders(tokenAddress);
-    if (Array.isArray(res)) return res;
-    if (res && Array.isArray(res.accounts)) return res.accounts;
-    return [];
-  } catch (e) {
-    console.error("[top-holders] getTopHolders error:", e.message);
-    return [];
-  }
-}
-
 /**
  * Retrieve top holders for a token and compute analytics.
  * @param {string} tokenAddress
@@ -100,7 +86,7 @@ async function getTopHolders(tokenAddress, limit = null) {
   try {
     console.log(`[top-holders] Fetching top holders for ${tokenAddress}`);
 
-    const apiHolders = await fetchTokenHolders(tokenAddress);
+    const apiHolders = await fetchTokenHoldersTop(tokenAddress);
 
     if (!apiHolders || !Array.isArray(apiHolders) || apiHolders.length === 0) {
       console.log(`[top-holders] No holder data available for ${tokenAddress}`);
@@ -190,18 +176,6 @@ function mapPnLFields(pnl, existing) {
   };
 }
 
-async function fetchTokenPnL(wallet, tokenAddress) {
-  try {
-    const res = await solanaTrackerClient.getTokenPnL(wallet, tokenAddress, true);
-    if (Array.isArray(res)) {
-      return res[0] || null;
-    }
-    return res || null;
-  } catch (e) {
-    return null;
-  }
-}
-
 async function enrichHoldersWithPnL(tokenAddress, holders) {
   if (!holders || holders.length === 0) return holders;
 
@@ -211,7 +185,7 @@ async function enrichHoldersWithPnL(tokenAddress, holders) {
     const batch = result.slice(i, i + ENRICH_CONCURRENCY);
     const enrichedBatch = await Promise.all(
       batch.map(async (h) => {
-        const pnl = await fetchTokenPnL(h.wallet, tokenAddress);
+        const pnl = await fetchWalletTokenPnl(h.wallet, tokenAddress);
         return mapPnLFields(pnl, h);
       })
     );

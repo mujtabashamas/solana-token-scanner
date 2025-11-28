@@ -150,6 +150,20 @@ async function fetchTokenHoldersPaginated(tokenAddress, pageLimit = 5000, maxPag
 }
 
 /**
+ * Fetch top token holders (limited to ~100, non-paginated).
+ * Uses /tokens/{token}/holders endpoint.
+ * @param {string} tokenAddress
+ * @returns {Promise<Array>} holders array (up to 100)
+ */
+async function fetchTokenHoldersTop(tokenAddress) {
+  const res = await apiGet(`/tokens/${tokenAddress}/holders`);
+  if (!res) return [];
+  if (Array.isArray(res)) return res;
+  if (res && Array.isArray(res.accounts)) return res.accounts;
+  return [];
+}
+
+/**
  * General /search endpoint wrapper.
  * @param {Object} params
  * @returns {Promise<any[]>}
@@ -184,6 +198,7 @@ module.exports = {
   fetchWalletTokenPnl,
   fetchPriceAtTimestamp,
   fetchTokenHoldersPaginated,
+  fetchTokenHoldersTop,
   searchTokens,
   fetchTokenInfo,
 };
