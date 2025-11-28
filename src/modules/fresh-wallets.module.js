@@ -32,6 +32,7 @@ const CONFIG = require("../config");
 const { calculateWalletRiskScore } = require("../utils/wallet-analyzer");
 const { getFreshWalletFundingData } = require("../utils/helius-helpers");
 const { fetchWalletTokenPnl, fetchPriceAtTimestamp, fetchTokenHoldersPaginated, fetchTokenHoldersTop, fetchTokenInfo } = require("../utils/solanatracker-api");
+const cexWallets = require("../config/cex-wallets.json");
 
 // WSOL mint used for SOL historical pricing queries
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
@@ -228,8 +229,8 @@ async function checkIfFresh(tokenAddress, holder, freshnessOptions, budget) {
     const unrealized = pnlData ? Number(pnlData.unrealized || (value - invested)) : (value - invested);
     const pnl = realized + unrealized;
 
-    // TODO: fetch common CEXs and map
-    const fundingSource = 'Unknown';
+    // Identify funding source from CEX wallets mapping
+    const fundingSource = cexWallets.wallets[rpc.fromAddress] || 'Unknown';
 
     // Calculate suspicious score using util
     const txCount = pnlData ? Number(pnlData.total_transactions || 0) : 0;
