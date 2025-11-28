@@ -191,34 +191,50 @@ async function heliusFreshScan(walletAddress, maxAgeDays) {
     return null; // has activity before threshold => not fresh
   }
 
-  // Phase 2: fetch earliest transaction overall (ascending, limit 1) to derive funding + age
+  // Phase 2: fetch earliest transactions (ascending) to find the funding transaction
+  // Look at first 100 transactions to find one with SOL balance increase (max allowed with transactionDetails: 'full')
+  const SCAN_LIMIT = 100;
   const earliestResult = await heliusRpcRequest('getTransactionsForAddress', [
     walletAddress,
     {
       transactionDetails: 'full',
       sortOrder: 'asc',
-      limit: 1
+      limit: SCAN_LIMIT
     }
   ]);
 
   if (!earliestResult || !Array.isArray(earliestResult.data) || earliestResult.data.length === 0) {
     return null; // no transactions at all (could be an unfunded brand-new wallet) treat as not fresh relevance
   }
-  const earliestTx = earliestResult.data[0];
-  // console.log(earliestTx)
-  const blockTime = earliestTx?.blockTime;
+
+  const transactions = earliestResult.data;
+  const firstTx = transactions[0];
+  const blockTime = firstTx?.blockTime;
   if (!blockTime) return null; // can't classify without time
 
-  // Validate that earliest transaction lies within freshness window (should be since no older tx found)
+  // Validate that earliest transaction lies within freshness window
   if (blockTime < thresholdTimeSec) return null;
 
-  const funding = parseFundingFromHeliusTx(earliestTx, walletAddress);
+  // Find the first transaction that actually funded the wallet with SOL
+  let funding = { funded: 0, fromAddress: 'Unknown' };
+  let fundingBlockTime = blockTime;
+  
+  for (const tx of transactions) {
+    const txFunding = parseFundingFromHeliusTx(tx, walletAddress);
+    if (txFunding.funded > 0) {
+      funding = txFunding;
+      fundingBlockTime = tx.blockTime || blockTime;
+      break;
+    }
+  }
 
+  // Calculate age from the first transaction (wallet creation), not funding transaction
   const ageInDays = (Date.now() / 1000 - blockTime) / (60 * 60 * 24);
+  
   return {
     funded: funding.funded,
     fromAddress: funding.fromAddress,
-    date: new Date(blockTime * 1000).toISOString(),
+    date: new Date(fundingBlockTime * 1000).toISOString(),
     ageInDays,
   };
 }
