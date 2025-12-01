@@ -155,101 +155,55 @@ const scanner = require('../../../src'); // or create symlink/copy
 
 ---
 
-## Phase 6: Auto-Scan New Tokens 🚀
+## Phase 6: Performance & Monitoring 📊
 
-### 6.1 NATS Integration for New Tokens
-**Already partially implemented in `index.js`**
-
+### 6.1 Rate Limiting & Throttling
 **Tasks:**
-- [ ] **Task 6.1.1**: Verify NATS subscription to `SUBJECTS.MANAGER.LATEST`
-- [ ] **Task 6.1.2**: Configure which modules to run for new tokens (fast modules only?)
-- [ ] **Task 6.1.3**: Add scan delay after token creation (wait for initial trades?)
+- [ ] **Task 6.1.1**: Implement global rate limiter for Helius RPC calls
+- [ ] **Task 6.1.2**: Implement global rate limiter for SolanaTracker API calls
+- [ ] **Task 6.1.3**: Add retry logic with exponential backoff
+- [ ] **Task 6.1.4**: Track API usage per module
 
-### 6.2 Graduated Scanning Strategy
-**Different scan intensity based on token age/activity**
-
+### 6.2 Logging & Metrics
 **Tasks:**
-- [ ] **Task 6.2.1**: Define scan levels:
-  | Level | Trigger | Modules |
-  |-------|---------|---------|
-  | Quick | New token | bundle_data, top_holders |
-  | Standard | 5 min old | + early_buyers, fresh_wallets |
-  | Full | 30 min old | All 9 modules |
-  | Periodic | Every hour | Re-scan all |
-
-- [ ] **Task 6.2.2**: Implement graduated scan scheduler
-
----
-
-## Phase 7: API Enhancements 🔌
-
-### 7.1 REST API Improvements
-**File:** `token-data-app/index.js`
-
-**Tasks:**
-- [ ] **Task 7.1.1**: Add endpoint: `GET /api/scanner/:tokenAddress/module/:moduleName`
-- [ ] **Task 7.1.2**: Add endpoint: `POST /api/scanner/scan` with module selection
-- [ ] **Task 7.1.3**: Add endpoint: `GET /api/scanner/queue` - view scan queue
-- [ ] **Task 7.1.4**: Add endpoint: `GET /api/scanner/stats` - scanning statistics
-
-### 7.2 NATS API Enhancements
-**Tasks:**
-- [ ] **Task 7.2.1**: Add subject for partial scan: `TOKEN_SCANNER.SCAN_MODULE`
-- [ ] **Task 7.2.2**: Add subject for scan status: `TOKEN_SCANNER.STATUS`
-
----
-
-## Phase 8: Performance & Monitoring 📊
-
-### 8.1 Rate Limiting & Throttling
-**Tasks:**
-- [ ] **Task 8.1.1**: Implement global rate limiter for Helius RPC calls
-- [ ] **Task 8.1.2**: Implement global rate limiter for SolanaTracker API calls
-- [ ] **Task 8.1.3**: Add retry logic with exponential backoff
-- [ ] **Task 8.1.4**: Track API usage per module
-
-### 8.2 Logging & Metrics
-**Tasks:**
-- [ ] **Task 8.2.1**: Add structured logging with scan durations
-- [ ] **Task 8.2.2**: Track metrics:
+- [ ] **Task 6.2.1**: Add structured logging with scan durations
+- [ ] **Task 6.2.2**: Track metrics:
   - Scans per minute/hour
   - Average scan duration per module
   - Cache hit/miss ratio
   - API call counts
-- [ ] **Task 8.2.3**: Add health check for scanner service
+- [ ] **Task 6.2.3**: Add health check for scanner service
 
-### 8.3 Error Handling
+### 6.3 Error Handling
 **Tasks:**
-- [ ] **Task 8.3.1**: Graceful degradation (skip failed modules, continue others)
-- [ ] **Task 8.3.2**: Retry failed modules separately
-- [ ] **Task 8.3.3**: Dead letter queue for consistently failing tokens
+- [ ] **Task 6.3.1**: Graceful degradation (skip failed modules, continue others)
+- [ ] **Task 6.3.2**: Retry failed modules separately
+- [ ] **Task 6.3.3**: Dead letter queue for consistently failing tokens
 
 ---
 
-## Phase 9: Testing 🧪
+## Phase 7: Testing 🧪
 
-### 9.1 Integration Tests
+### 7.1 Integration Tests
 **Tasks:**
-- [ ] **Task 9.1.1**: Test scanner service with mock data
-- [ ] **Task 9.1.2**: Test WebSocket scan broadcasting
-- [ ] **Task 9.1.3**: Test NATS integration
-- [ ] **Task 9.1.4**: Load test with multiple concurrent scans
+- [ ] **Task 7.1.1**: Test scanner service with mock data
+- [ ] **Task 7.1.2**: Test WebSocket scan broadcasting
+- [ ] **Task 7.1.3**: Load test with multiple concurrent scans
 
-### 9.2 Live Tests
+### 7.2 Live Tests
 **Tasks:**
-- [ ] **Task 9.2.1**: Create `test/test-scanner-integration.js`
-- [ ] **Task 9.2.2**: Test full scan flow end-to-end
+- [ ] **Task 7.2.1**: Create `test/test-scanner-integration.js`
+- [ ] **Task 7.2.2**: Test full scan flow end-to-end
 
 ---
 
-## Phase 10: Documentation 📚
+## Phase 8: Documentation 📚
 
-### 10.1 Update Documentation
+### 8.1 Update Documentation
 **Tasks:**
-- [ ] **Task 10.1.1**: Update `token-data-app/README.md` with scanner features
-- [ ] **Task 10.1.2**: Document WebSocket scan events in `docs/`
-- [ ] **Task 10.1.3**: Document REST API scanner endpoints
-- [ ] **Task 10.1.4**: Create architecture diagram
+- [ ] **Task 8.1.1**: Update `token-data-app/README.md` with scanner features
+- [ ] **Task 8.1.2**: Document WebSocket scan events in `docs/`
+- [ ] **Task 8.1.3**: Create architecture diagram
 
 ---
 
@@ -257,15 +211,13 @@ const scanner = require('../../../src'); // or create symlink/copy
 
 | Priority | Phase | Est. Time | Impact |
 |----------|-------|-----------|--------|
-| 🔴 P0 | Phase 2 (Core Integration) | 4-6 hours | Required |
-| 🔴 P0 | Phase 5.1 (WebSocket Broadcast) | 2-3 hours | Required |
-| 🟠 P1 | Phase 4.1 (Memory Cache) | 2-3 hours | High |
-| 🟠 P1 | Phase 3.1 (Reactive Scan) | 3-4 hours | High |
-| 🟡 P2 | Phase 6 (Auto-scan) | 2-3 hours | Medium |
-| 🟡 P2 | Phase 8.1 (Rate Limiting) | 2-3 hours | Medium |
-| 🟢 P3 | Phase 7 (API Enhancements) | 2-3 hours | Nice to have |
-| 🟢 P3 | Phase 9 (Testing) | 3-4 hours | Nice to have |
-| ⚪ P4 | Phase 10 (Documentation) | 2-3 hours | Nice to have |
+| 🔴 P0 | Phase 2 (Core Integration) | 4 hours   | Required |
+| 🔴 P0 | Phase 5.1 (WebSocket Broadcast) | 4 hours   | Required |
+| 🟠 P1 | Phase 4.1 (Memory Cache) | 3 hours   | High |
+| 🟠 P1 | Phase 3.1 (Reactive Scan) | 3 hours   | High |
+| 🟡 P2 | Phase 6.1 (Rate Limiting) | 2 hours   | Medium |
+| 🟢 P3 | Phase 7 (Testing) | 3 hours   | Nice to have |
+| ⚪ P4 | Phase 8 (Documentation) | 0.5 hours | Nice to have |
 
 ---
 
