@@ -279,7 +279,10 @@ app.post("/api/scanner/scan-multiple", async (req, res) => {
       });
     }
 
-    const result = await tokenScanner.scanMultipleTokens(tokenAddresses, options);
+    const result = await tokenScanner.scanMultipleTokens(
+      tokenAddresses,
+      options
+    );
     res.json(result);
   } catch (error) {
     console.error("[API] Error scanning multiple tokens:", error);
@@ -332,6 +335,36 @@ app.get("/api/scanner/active", async (req, res) => {
     res.status(500).json({
       status: false,
       message: "Failed to get active scans",
+      error: error.message,
+    });
+  }
+});
+
+// Token info endpoint (for chart component to get pools)
+app.get("/api/token/:tokenAddress/info", async (req, res) => {
+  try {
+    const { tokenAddress } = req.params;
+
+    const tokenResult = await tokenService.fetchTokenData(tokenAddress, null);
+
+    if (tokenResult.data) {
+      res.json({
+        status: true,
+        data: tokenResult.data,
+        message: tokenResult.message,
+      });
+    } else {
+      res.status(400).json({
+        status: false,
+        message: tokenResult.message || "Failed to fetch token info",
+        error: tokenResult.error,
+      });
+    }
+  } catch (error) {
+    console.error("[API] Error getting token info:", error);
+    res.status(500).json({
+      status: false,
+      message: "Failed to get token info",
       error: error.message,
     });
   }
@@ -432,7 +465,9 @@ const startService = async () => {
       },
       "APP"
     );
-    console.log(`[${CONFIG.APP.NAME}] - Subscribed to token scanner scan requests`);
+    console.log(
+      `[${CONFIG.APP.NAME}] - Subscribed to token scanner scan requests`
+    );
 
     await NATS.subscribe(
       SUBJECTS.TOKEN_SCANNER.SCAN_MULTIPLE,
@@ -443,7 +478,9 @@ const startService = async () => {
       },
       "APP"
     );
-    console.log(`[${CONFIG.APP.NAME}] - Subscribed to token scanner batch scan requests`);
+    console.log(
+      `[${CONFIG.APP.NAME}] - Subscribed to token scanner batch scan requests`
+    );
 
     await NATS.subscribe(
       SUBJECTS.TOKEN_SCANNER.GET_SCAN_RESULTS,
@@ -454,7 +491,9 @@ const startService = async () => {
       },
       "APP"
     );
-    console.log(`[${CONFIG.APP.NAME}] - Subscribed to token scanner get results requests`);
+    console.log(
+      `[${CONFIG.APP.NAME}] - Subscribed to token scanner get results requests`
+    );
 
     // Subscribe to new token streams from manager to auto-start scanning
     await NATS.subscribe(
@@ -463,19 +502,27 @@ const startService = async () => {
       async (data) => {
         if (data && data.tokenAddress) {
           // Auto-start scan for new tokens
-          tokenScanner.scanToken(data.tokenAddress, { skipIfActive: true }).catch((err) => {
-            console.error(`[${CONFIG.APP.NAME}] - Auto-scan failed for ${data.tokenAddress}:`, err);
-          });
+          tokenScanner
+            .scanToken(data.tokenAddress, { skipIfActive: true })
+            .catch((err) => {
+              console.error(
+                `[${CONFIG.APP.NAME}] - Auto-scan failed for ${data.tokenAddress}:`,
+                err
+              );
+            });
         }
       },
       "APP"
     );
-    console.log(`[${CONFIG.APP.NAME}] - Subscribed to latest token stream for auto-scanning`);
+    console.log(
+      `[${CONFIG.APP.NAME}] - Subscribed to latest token stream for auto-scanning`
+    );
 
     // Start server directly with Express
     const server = app.listen(CONFIG.PORT || 3000, () => {
       console.log(
-        `[${CONFIG.APP.NAME}] - Express Server listening on port ${CONFIG.PORT || 3000
+        `[${CONFIG.APP.NAME}] - Express Server listening on port ${
+          CONFIG.PORT || 3000
         }`
       );
     });

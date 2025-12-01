@@ -85,6 +85,12 @@ module.exports = new EntitySchema({
       nullable: true,
       default: { min: "", max: "" },
     },
+    cryptoInfluencers: {
+      type: "jsonb",
+      nullable: true,
+      default: { min: "", max: "" },
+      comment: "Filter by crypto influencers count",
+    },
 
     top10Holdings: {
       type: "jsonb",
@@ -104,6 +110,13 @@ module.exports = new EntitySchema({
     cluster: { type: "jsonb", nullable: true, default: { min: "", max: "" } },
     bundle: { type: "jsonb", nullable: true, default: { min: "", max: "" } },
     sniper: { type: "jsonb", nullable: true, default: { min: "", max: "" } },
+    snipers: { type: "jsonb", nullable: true, default: { min: "", max: "" } },
+    bondingProgress: {
+      type: "jsonb",
+      nullable: true,
+      default: { min: "", max: "" },
+      comment: "Filter by bonding curve progress percentage",
+    },
 
     //--------------------------------------------------------------------
     // 🔹 TAB 2: METRICS
@@ -214,6 +227,11 @@ module.exports = new EntitySchema({
     //--------------------------------------------------------------------
     // 🧭 DEFAULT FLAGS
     //--------------------------------------------------------------------
+    default: {
+      type: "boolean",
+      default: false,
+      comment: "Legacy default flag",
+    },
     defaultScreener: { type: "boolean", default: false },
     defaultLaunched: { type: "boolean", default: false },
     defaultBonding: { type: "boolean", default: false },

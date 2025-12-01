@@ -25,6 +25,7 @@ module.exports = {
       ackTimeout: 60000,
       connectTimeout: 60000,
     },
+    TIMEOUT: 120000, // 120 seconds - NATS request timeout
   },
   DB: {
     POSTGRES_MASTER_URL: process.env.POSTGRES_MASTER_URL,

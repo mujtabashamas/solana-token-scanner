@@ -38,6 +38,12 @@ class TokenScannerWebSocketUpdater {
     this.reconnectAttempts = 0;
     this.maxReconnectAttempts = 5;
 
+    // Heartbeat to keep connection alive
+    this.heartbeatInterval = null;
+    this.lastActivityTime = Date.now();
+    this.HEARTBEAT_INTERVAL = 30000; // 30 seconds
+    this.ACTIVITY_TIMEOUT = 60000; // 60 seconds without activity triggers reconnect
+
     // Statistics
     this.stats = {
       totalTokensTracked: 0,
@@ -116,6 +122,62 @@ class TokenScannerWebSocketUpdater {
     logger.info("Connection established");
     this.stats.connectionActive = true;
     this.reconnectAttempts = 0;
+    this.lastActivityTime = Date.now();
+    this.startHeartbeat();
+  }
+
+  /**
+   * Start heartbeat to monitor connection health
+   */
+  startHeartbeat() {
+    // Clear existing heartbeat
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+    }
+
+    this.heartbeatInterval = setInterval(() => {
+      const now = Date.now();
+      const timeSinceActivity = now - this.lastActivityTime;
+
+      // If no activity for too long, connection might be stale
+      if (timeSinceActivity > this.ACTIVITY_TIMEOUT) {
+        logger.warn("No activity detected, connection may be stale", {
+          timeSinceActivity: Math.round(timeSinceActivity / 1000) + "s",
+          activeSubscriptions: this.activeSubscriptions.size,
+        });
+
+        // If we have active subscriptions but no activity, try to reconnect
+        if (this.activeSubscriptions.size > 0 && this.stats.connectionActive) {
+          logger.info("Triggering reconnection due to inactivity");
+          this.stats.connectionActive = false;
+          this.handleConnectionReconnect();
+        }
+      } else if (this.activeSubscriptions.size > 0) {
+        logger.debug("Heartbeat check - connection healthy", {
+          timeSinceActivity: Math.round(timeSinceActivity / 1000) + "s",
+          activeSubscriptions: this.activeSubscriptions.size,
+        });
+      }
+    }, this.HEARTBEAT_INTERVAL);
+
+    logger.info("Heartbeat monitoring started");
+  }
+
+  /**
+   * Stop heartbeat monitoring
+   */
+  stopHeartbeat() {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
+  }
+
+  /**
+   * Update last activity time (called when we receive any update)
+   */
+  updateActivity() {
+    this.lastActivityTime = Date.now();
   }
 
   /**
@@ -289,6 +351,9 @@ class TokenScannerWebSocketUpdater {
    */
   handleTransactionUpdate(tokenAddress, transaction) {
     try {
+      // Update activity timestamp
+      this.updateActivity();
+
       const tokenMetadata = tokenStreamManager.activeTokens?.get(tokenAddress);
 
       if (!tokenMetadata) {
@@ -334,10 +399,33 @@ class TokenScannerWebSocketUpdater {
    */
   handlePrimaryUpdate(tokenAddress, tokenData) {
     try {
+      // Update activity timestamp
+      this.updateActivity();
+
       logPrimaryUpdate(tokenAddress, tokenData);
 
-      // Broadcast update
+      // Broadcast the full primary update
       this.broadcastUpdate(tokenAddress, "primaryUpdate", tokenData);
+
+      // Also broadcast a simplified priceUpdate for chart components
+      // Extract price from various possible formats
+      let priceUsd = null;
+      if (tokenData.price?.usd !== undefined) {
+        priceUsd = parseFloat(tokenData.price.usd);
+      } else if (tokenData.priceUsd !== undefined) {
+        priceUsd = parseFloat(tokenData.priceUsd);
+      } else if (typeof tokenData.price === "number") {
+        priceUsd = tokenData.price;
+      }
+
+      if (priceUsd !== null && !isNaN(priceUsd)) {
+        this.broadcastUpdate(tokenAddress, "priceUpdate", {
+          price: priceUsd,
+          poolId: tokenData.poolId || tokenData.pool,
+          volume: tokenData.volume || 0,
+          timestamp: Date.now(),
+        });
+      }
 
       // Update chart cache if available
       if (tokenData.price && tokenData.poolId) {
@@ -372,6 +460,7 @@ class TokenScannerWebSocketUpdater {
    */
   handleSnipersUpdate(tokenAddress, sniperData) {
     try {
+      this.updateActivity();
       logSnipersUpdate(tokenAddress, sniperData);
       this.broadcastUpdate(tokenAddress, "snipers", sniperData);
       this.updateStats();
@@ -390,6 +479,7 @@ class TokenScannerWebSocketUpdater {
    */
   handleInsidersUpdate(tokenAddress, insiderData) {
     try {
+      this.updateActivity();
       logInsidersUpdate(tokenAddress, insiderData);
       this.broadcastUpdate(tokenAddress, "insiders", insiderData);
       this.updateStats();
@@ -408,6 +498,7 @@ class TokenScannerWebSocketUpdater {
    */
   handleDevHoldingUpdate(tokenAddress, devData) {
     try {
+      this.updateActivity();
       logDevHoldingUpdate(tokenAddress, devData);
       this.broadcastUpdate(tokenAddress, "devHolding", devData);
       this.updateStats();
@@ -426,6 +517,7 @@ class TokenScannerWebSocketUpdater {
    */
   handleTop10Update(tokenAddress, top10Data) {
     try {
+      this.updateActivity();
       logTop10Update(tokenAddress, top10Data);
       this.broadcastUpdate(tokenAddress, "top10Update", top10Data);
       this.updateStats();
@@ -444,6 +536,7 @@ class TokenScannerWebSocketUpdater {
    */
   handleStatsUpdate(tokenAddress, statsData) {
     try {
+      this.updateActivity();
       logStatsUpdate(tokenAddress, statsData);
       this.broadcastUpdate(tokenAddress, "statsUpdate", statsData);
       this.updateStats();
@@ -462,6 +555,7 @@ class TokenScannerWebSocketUpdater {
    */
   async handleHoldersUpdate(tokenAddress, holdersData) {
     try {
+      this.updateActivity();
       logHoldersUpdate(tokenAddress, holdersData);
 
       const actualHoldersCount = extractHoldersCount(holdersData);
@@ -877,6 +971,9 @@ class TokenScannerWebSocketUpdater {
     logger.info("Shutting down");
 
     try {
+      // Stop heartbeat
+      this.stopHeartbeat();
+
       // Unsubscribe from all tokens
       const tokens = Array.from(this.activeSubscriptions.keys());
       for (const tokenAddress of tokens) {

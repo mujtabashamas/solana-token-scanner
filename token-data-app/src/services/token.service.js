@@ -1084,6 +1084,270 @@ function updateTokenWithStatsData(existingTokenData, statsData) {
 }
 
 // ============================================================================
+// CHART DATA FUNCTIONS
+// ============================================================================
+
+/**
+ * Get chart data for a token with all latest API parameters
+ * @param {string} tokenAddress - Token address
+ * @param {string|null} poolId - Pool ID (optional, uses dynamicPools if not provided)
+ * @param {Object} options - Chart options
+ * @param {string} [options.type='1h'] - Time interval (1s, 1m, 5m, 15m, 30m, 1h, 4h, 1d, etc.)
+ * @param {number} [options.time_from] - Start time (Unix timestamp)
+ * @param {number} [options.time_to] - End time (Unix timestamp)
+ * @param {boolean} [options.marketCap=false] - Return market cap chart instead of price
+ * @param {boolean} [options.removeOutliers=true] - Remove outlier data points
+ * @param {boolean} [options.dynamicPools=true] - Dynamically pick main pool over time
+ * @param {string} [options.timezone] - Timezone for chart data
+ * @param {boolean} [options.fastCache=true] - Use fast cache for better performance
+ * @returns {Promise<Object>} - Chart data response
+ */
+async function getTokenChartData(tokenAddress, poolId = null, options = {}) {
+  try {
+    // Validate token address
+    const validation = validateTokenAddress(tokenAddress);
+    if (!validation.valid) {
+      logger.error("Invalid token address for chart data", {
+        tokenAddress,
+        error: validation.error,
+      });
+      return {
+        status: false,
+        message: validation.error,
+        data: null,
+        error: validation.error,
+      };
+    }
+
+    const {
+      type = "1h",
+      time_from,
+      time_to,
+      marketCap = false,
+      removeOutliers = true,
+      dynamicPools = true,
+      timezone,
+      fastCache = true,
+    } = options;
+
+    // Build request options for Solana Tracker API
+    const chartOptions = {
+      tokenAddress: tokenAddress,
+      type: type,
+      timeFrom: time_from,
+      timeTo: time_to,
+      marketCap: marketCap,
+      removeOutliers: removeOutliers,
+      dynamicPools: dynamicPools,
+      fastCache: fastCache,
+    };
+
+    // Add pool address if specified
+    if (poolId) {
+      chartOptions.poolAddress = poolId;
+    }
+
+    // Add timezone if specified
+    if (timezone) {
+      chartOptions.timezone = timezone;
+    }
+
+    logger.debug("Fetching chart data", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      type,
+      poolId: poolId ? poolId.slice(0, 8) + "..." : "dynamic",
+      dynamicPools,
+      fastCache,
+    });
+
+    let chartData;
+
+    // Use getPoolChartData when specific pool is provided, otherwise use getChartData with dynamicPools
+    if (poolId) {
+      // Pool-specific chart data
+      chartData = await client.getPoolChartData({
+        tokenAddress: tokenAddress,
+        poolAddress: poolId,
+        type: type,
+        timeFrom: time_from,
+        timeTo: time_to,
+        marketCap: marketCap,
+        removeOutliers: removeOutliers,
+        timezone: timezone,
+        fastCache: fastCache,
+      });
+    } else {
+      // Dynamic pool chart data
+      chartData = await client.getChartData(chartOptions);
+    }
+
+    logger.debug("Chart data response received", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      type,
+      hasData: !!chartData,
+      isArray: Array.isArray(chartData),
+      dataType: typeof chartData,
+      keys: chartData ? Object.keys(chartData) : [],
+    });
+
+    if (!chartData) {
+      logger.warn("No chart data returned from API", {
+        tokenAddress: tokenAddress.slice(0, 8) + "...",
+        type,
+      });
+      return {
+        status: true,
+        message: "No chart data available",
+        data: { oclhv: [] },
+      };
+    }
+
+    // Normalize response format - handle various API response structures
+    let normalizedData;
+    if (Array.isArray(chartData)) {
+      normalizedData = chartData;
+    } else if (chartData.oclhv && Array.isArray(chartData.oclhv)) {
+      normalizedData = chartData.oclhv;
+    } else if (chartData.data && Array.isArray(chartData.data)) {
+      normalizedData = chartData.data;
+    } else if (chartData.data?.oclhv && Array.isArray(chartData.data.oclhv)) {
+      normalizedData = chartData.data.oclhv;
+    } else {
+      // Try to use the data as-is if it has the expected structure
+      normalizedData = chartData;
+    }
+
+    if (
+      !normalizedData ||
+      (Array.isArray(normalizedData) && normalizedData.length === 0)
+    ) {
+      logger.warn("Empty chart data after normalization", {
+        tokenAddress: tokenAddress.slice(0, 8) + "...",
+        type,
+      });
+      return {
+        status: true,
+        message: "No chart data available",
+        data: { oclhv: [] },
+      };
+    }
+
+    logger.debug("Chart data normalized", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      type,
+      count: Array.isArray(normalizedData) ? normalizedData.length : "N/A",
+    });
+
+    return {
+      status: true,
+      message: "Chart data fetched successfully",
+      data: { oclhv: normalizedData },
+    };
+  } catch (error) {
+    logger.error("Error fetching chart data", {
+      tokenAddress,
+      poolId,
+      error: error.message,
+    });
+    return {
+      status: false,
+      message: error.message || "Failed to fetch chart data",
+      data: null,
+      error: error.message,
+    };
+  }
+}
+
+/**
+ * Get market cap chart data for a token
+ * @param {string} tokenAddress - Token address
+ * @param {string|null} poolId - Pool ID (optional)
+ * @param {Object} options - Chart options
+ * @returns {Promise<Object>} - Market cap chart data response
+ */
+async function getTokenMarketCapChart(
+  tokenAddress,
+  poolId = null,
+  options = {}
+) {
+  return getTokenChartData(tokenAddress, poolId, {
+    ...options,
+    marketCap: true,
+  });
+}
+
+// ============================================================================
+// WALLET TRADES FUNCTION
+// ============================================================================
+
+/**
+ * Get trades for a specific wallet on a token/pool
+ * Used for chart markers showing user's buy/sell points
+ * @param {string} tokenAddress - Token address
+ * @param {string} poolId - Pool address
+ * @param {string} walletAddress - Wallet address to get trades for
+ * @returns {Object} - Trades data response
+ */
+async function getWalletTrades(tokenAddress, poolId, walletAddress) {
+  try {
+    if (!tokenAddress || !walletAddress) {
+      return {
+        status: false,
+        message: "Missing required parameters",
+        trades: [],
+      };
+    }
+
+    logger.info("Fetching wallet trades", {
+      token: tokenAddress.slice(0, 8) + "...",
+      pool: poolId?.slice(0, 8) + "...",
+      wallet: walletAddress.slice(0, 8) + "...",
+    });
+
+    // Use the Solana Tracker API to get wallet trades for this token
+    // The API endpoint is: /trades/{tokenAddress}/{poolAddress}/{walletAddress}
+    const tradesResult = await client.getWalletTokenTrades(
+      tokenAddress,
+      poolId,
+      walletAddress
+    );
+
+    // Normalize the response
+    let trades = [];
+    if (Array.isArray(tradesResult)) {
+      trades = tradesResult;
+    } else if (tradesResult?.trades && Array.isArray(tradesResult.trades)) {
+      trades = tradesResult.trades;
+    } else if (tradesResult) {
+      trades = [tradesResult];
+    }
+
+    logger.info("Wallet trades fetched", {
+      wallet: walletAddress.slice(0, 8) + "...",
+      count: trades.length,
+    });
+
+    return {
+      status: true,
+      trades: trades,
+      message: "Trades fetched successfully",
+    };
+  } catch (error) {
+    logger.error("Error fetching wallet trades", {
+      error: error.message,
+      wallet: walletAddress?.slice(0, 8) + "...",
+    });
+
+    // Return empty trades on error (don't break the chart)
+    return {
+      status: true,
+      trades: [],
+      message: "No trades found",
+    };
+  }
+}
+
+// ============================================================================
 // EXPORTS
 // ============================================================================
 
@@ -1097,4 +1361,7 @@ module.exports = {
   updateTokenWithDevData,
   updateTokenWithTop10Data,
   updateTokenWithStatsData,
+  getTokenChartData,
+  getTokenMarketCapChart,
+  getWalletTrades,
 };

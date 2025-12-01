@@ -173,6 +173,18 @@ function prepareTokenDataForDatabase(tokenData) {
  * @returns {Object} - Minimized token data
  */
 function minimizeTokenData(tokenData) {
+  // Minimize pools array to include only essential fields for chart
+  const minimizedPools =
+    tokenData.pools?.map((pool) => ({
+      poolId: pool.poolId,
+      tokenAddress: pool.tokenAddress,
+      market: pool.market,
+      tokenSupply: pool.tokenSupply,
+      liquidity: pool.liquidity,
+      price: pool.price,
+      createdAt: pool.createdAt,
+    })) || [];
+
   return {
     _v: tokenData._v || 1,
     id: tokenData.tokenAddress,
@@ -181,6 +193,7 @@ function minimizeTokenData(tokenData) {
     launchPadName: tokenData.launchPadName,
     marketName: tokenData.marketName,
     poolsMarket: tokenData.pools?.map((pool) => pool.market) || [],
+    pools: minimizedPools, // Include minimized pools array for chart components
     pool: tokenData.pool,
     age: tokenData.age,
     createdAt: tokenData.createdAt,

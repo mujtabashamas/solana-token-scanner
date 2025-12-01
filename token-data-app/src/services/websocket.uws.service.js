@@ -244,8 +244,7 @@ const handleClientMessage = async (clientId, message) => {
     }
 
     console.log(
-      `[TOKEN-SCANNER-WS] Client ${clientId} message: ${type}${
-        action ? `:${action}` : ""
+      `[TOKEN-SCANNER-WS] Client ${clientId} message: ${type}${action ? `:${action}` : ""
       } ${tokenAddress ? `for ${tokenAddress.slice(0, 8)}...` : ""}`
     );
 
@@ -815,8 +814,7 @@ const handleGetWatchlist = async (clientId, message) => {
     }
 
     console.log(
-      `[WATCHLIST] 📊 Found ${
-        watchlistTokens.length
+      `[WATCHLIST] 📊 Found ${watchlistTokens.length
       } tokens in watchlist for user ${userId.slice(0, 8)}`
     );
 
@@ -1045,24 +1043,21 @@ const handleGetWatchlist = async (clientId, message) => {
       )}... watchlist updates`
     );
     console.log(
-      `[WATCHLIST] 📊 User ${userId.slice(0, 8)}... now has ${
-        watchlistSubscribers.get(userId).size
+      `[WATCHLIST] 📊 User ${userId.slice(0, 8)}... now has ${watchlistSubscribers.get(userId).size
       } subscribed client(s)`
     );
 
     // Ensure watchlist manager is subscribed to this user's tokens for price updates
     if (watchlistTokens.length > 0) {
       console.log(
-        `[WATCHLIST] 🔔 Subscribing watchlist manager to ${
-          watchlistTokens.length
+        `[WATCHLIST] 🔔 Subscribing watchlist manager to ${watchlistTokens.length
         } tokens for user ${userId.slice(0, 8)}...`
       );
       const watchlistManagerStartTime = Date.now();
       // This will subscribe to any new tokens that aren't already being tracked
       await watchlistManager.updateUserWatchlist(userId, watchlistTokens);
       console.log(
-        `[WATCHLIST] ✅ Watchlist manager subscribed in ${
-          Date.now() - watchlistManagerStartTime
+        `[WATCHLIST] ✅ Watchlist manager subscribed in ${Date.now() - watchlistManagerStartTime
         }ms`
       );
 
@@ -1083,8 +1078,7 @@ const handleGetWatchlist = async (clientId, message) => {
         }
       }
       console.log(
-        `[WATCHLIST] ✅ Subscribed ${subscribeCount}/${
-          watchlistTokens.length
+        `[WATCHLIST] ✅ Subscribed ${subscribeCount}/${watchlistTokens.length
         } tokens to real-time updates in ${Date.now() - wsSubscribeStartTime}ms`
       );
     }
@@ -1122,8 +1116,7 @@ const handleGetWatchlist = async (clientId, message) => {
 
     const totalTime = Date.now() - startTime;
     console.log(
-      `[WATCHLIST] ✅ Sent watchlist for user ${userId.slice(0, 8)}... (${
-        watchlistData.length
+      `[WATCHLIST] ✅ Sent watchlist for user ${userId.slice(0, 8)}... (${watchlistData.length
       } tokens) to client ${clientId} - Total time: ${totalTime}ms`
     );
   } catch (error) {
@@ -1283,8 +1276,7 @@ const sendStructuredInitialData = async (clientId, tokenAddress) => {
       // If we have real-time updates, merge them in
       if (tokenMetadata.lastUpdateData) {
         console.log(
-          `[TOKEN-SCANNER-WS] 📊 Merged with ${
-            tokenMetadata.updateCount || 0
+          `[TOKEN-SCANNER-WS] 📊 Merged with ${tokenMetadata.updateCount || 0
           } real-time updates`
         );
       }
@@ -1511,6 +1503,7 @@ const fetchTokenDataDirect = async (tokenAddress) => {
         }
 
         // Add calculated marketCap to each transaction
+        // NOTE: Add an calculation here
         if (Array.isArray(transactions)) {
           const MEME_COIN_SUPPLY = 1000000000; // 1 billion
           transactions = transactions.map((tx) => {
@@ -1842,8 +1835,7 @@ const setupPeriodicCleanup = () => {
   // Log stats every minute
   setInterval(() => {
     console.log(
-      `[TOKEN-SCANNER-WS] Active connections: ${
-        clients.size
+      `[TOKEN-SCANNER-WS] Active connections: ${clients.size
       }, Tracked tokens: ${tokenStreamManager.activeTokens?.size || 0}`
     );
   }, 60000); // Every minute

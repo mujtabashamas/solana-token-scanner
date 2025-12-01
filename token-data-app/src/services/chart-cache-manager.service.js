@@ -26,15 +26,16 @@ class ChartCacheManager {
     this.cache = new Map();
 
     // Stale thresholds per resolution (in milliseconds)
+    // These are aggressive for fast cache hits - real-time updates come via WebSocket
     this.STALE_THRESHOLDS = {
-      "1s": 5 * 1000,
-      "1m": 30 * 1000,
-      "5m": 2 * 60 * 1000,
-      "15m": 5 * 60 * 1000,
-      "30m": 10 * 60 * 1000,
-      "1h": 15 * 60 * 1000,
-      "4h": 30 * 60 * 1000,
-      "1d": 60 * 60 * 1000,
+      "1s": 30 * 1000, // 30 seconds - WebSocket updates fill gaps
+      "1m": 60 * 1000, // 1 minute
+      "5m": 3 * 60 * 1000, // 3 minutes
+      "15m": 10 * 60 * 1000, // 10 minutes
+      "30m": 15 * 60 * 1000, // 15 minutes
+      "1h": 30 * 60 * 1000, // 30 minutes
+      "4h": 60 * 60 * 1000, // 1 hour
+      "1d": 2 * 60 * 60 * 1000, // 2 hours
     };
 
     // Maximum cache size per token
@@ -164,8 +165,9 @@ class ChartCacheManager {
 
   /**
    * Fetch chart data from Solana Tracker API
+   * Supports all latest API features: dynamicPools, fastCache, timezone, etc.
    * @param {string} tokenAddress - Token address
-   * @param {string} poolId - Pool ID
+   * @param {string} poolId - Pool ID (optional - uses dynamicPools if not provided)
    * @param {string} resolution - Chart resolution
    * @param {Object} params - Additional parameters
    * @returns {Promise<Array>} - Chart data (OHLCV bars)
@@ -173,17 +175,85 @@ class ChartCacheManager {
   async fetchChartDataFromAPI(tokenAddress, poolId, resolution, params = {}) {
     try {
       const type = resolution.toLowerCase();
-      const { time_from, time_to } = params;
+      const {
+        time_from,
+        time_to,
+        marketCap = false,
+        removeOutliers = true,
+        dynamicPools = true,
+        timezone,
+        fastCache = true,
+      } = params;
 
-      const result = await client.getChartData({
+      // Check if we should use dynamic pools (no specific pool or "dynamic" placeholder)
+      const useDynamicPools = !poolId || poolId === "dynamic";
+
+      // Build request options supporting latest Solana Tracker API features
+      const requestOptions = {
         tokenAddress: tokenAddress,
         type: type,
         timeFrom: time_from,
         timeTo: time_to,
-        poolAddress: poolId || undefined,
+        marketCap: marketCap,
+        removeOutliers: removeOutliers,
+        dynamicPools: useDynamicPools ? dynamicPools : false,
+        fastCache: fastCache,
+      };
+
+      // Add pool address only if provided and not "dynamic" placeholder
+      if (poolId && poolId !== "dynamic") {
+        requestOptions.poolAddress = poolId;
+      }
+
+      // Add timezone if specified
+      if (timezone) {
+        requestOptions.timezone = timezone;
+      }
+
+      logger.debug("Fetching chart data from API", {
+        tokenAddress: tokenAddress.slice(0, 8) + "...",
+        resolution: type,
+        hasPool: !useDynamicPools,
+        dynamicPools: useDynamicPools,
+        fastCache,
       });
 
-      return result || [];
+      let result;
+      if (poolId && poolId !== "dynamic") {
+        // Use pool-specific endpoint for better accuracy
+        result = await client.getPoolChartData({
+          tokenAddress: tokenAddress,
+          poolAddress: poolId,
+          type: type,
+          timeFrom: time_from,
+          timeTo: time_to,
+          marketCap: marketCap,
+          removeOutliers: removeOutliers,
+          timezone: timezone,
+          fastCache: fastCache,
+        });
+      } else {
+        // Use dynamic pools
+        result = await client.getChartData(requestOptions);
+      }
+
+      // Normalize response - API may return { oclhv: [...] } or just [...]
+      if (!result) {
+        return [];
+      }
+      if (Array.isArray(result)) {
+        return result;
+      }
+      if (result.oclhv && Array.isArray(result.oclhv)) {
+        return result.oclhv;
+      }
+      if (result.data && Array.isArray(result.data)) {
+        return result.data;
+      }
+      if (result.data?.oclhv && Array.isArray(result.data.oclhv)) {
+        return result.data.oclhv;
+      }
+      return [];
     } catch (error) {
       logger.error("Error fetching chart data from API", error);
       throw error;
