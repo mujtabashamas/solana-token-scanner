@@ -194,27 +194,64 @@ const stats = scanCacheManager.getStats();
 
 ---
 
-## Phase 5: WebSocket Broadcasting 📡
+## Phase 5: WebSocket Broadcasting ✅ (Done)
 
 ### 5.1 Broadcast Scan Results to Clients
 **Tasks:**
-- [ ] **Task 5.1.1**: Define WebSocket event types:
+- [x] **Task 5.1.1**: Define WebSocket event types:
   ```javascript
-  { type: 'scanStarted', tokenAddress, modules: [...] }
-  { type: 'scanProgress', tokenAddress, module: 'bundle_data', status: 'completed' }
-  { type: 'scanCompleted', tokenAddress, data: {...} }
+  { type: 'scanStatus', tokenAddress, status: 'scanning'|'completed'|'failed', ... }
+  { type: 'scanProgress', tokenAddress, module: 'bundle_data', status: 'completed', duration: 1234 }
   { type: 'scanUpdate', tokenAddress, module: 'fresh_wallets', data: {...} }
   ```
-- [ ] **Task 5.1.2**: Broadcast to subscribed clients only
-- [ ] **Task 5.1.3**: Add scan data to initial token subscription (`init-token` event)
+- [x] **Task 5.1.2**: Broadcast to subscribed clients only
+  - ✅ `broadcastScanStatus()` - broadcasts scan status changes
+  - ✅ `broadcastScanModuleProgress()` - broadcasts individual module completion
+  - ✅ `broadcastScanDataUpdate()` - broadcasts module data updates
+- [x] **Task 5.1.3**: Add scan data to initial token subscription (`init-token` event)
+  - ✅ `init-token` now includes `scanData` and `scanStatus`
 
 ### 5.2 Client-Triggered Scans
 **Tasks:**
-- [ ] **Task 5.2.1**: Handle WebSocket message:
+- [x] **Task 5.2.1**: Handle WebSocket message:
   ```javascript
-  { type: 'requestScan', tokenAddress, modules: ['bundle_data', 'fresh_wallets'] }
+  { type: 'requestScan', tokenAddress, modules?: [...], forceRescan?: boolean }
   ```
-- [ ] **Task 5.2.2**: Validate client permissions (rate limiting per user)
+  - ✅ `handleRequestScanMessage()` handler added
+- [x] **Task 5.2.2**: Validate client permissions (rate limiting per user)
+  - ✅ 30-second rate limit per client per token
+  - ✅ Returns `rate_limited` status with wait time
+
+**Implementation Details:**
+
+```javascript
+// WebSocket Event Types for Scanner
+
+// 1. Scan Status (lifecycle events)
+{ type: 'scanStatus', tokenAddress, status: 'scanning'|'completed'|'failed', scanResults?: {...} }
+
+// 2. Scan Progress (per-module updates)
+{ type: 'scanProgress', tokenAddress, module: 'bundle-checker', resultKey: 'bundle_data', 
+  status: 'completed'|'failed', duration: 1234, error?: string }
+
+// 3. Scan Update (data refresh for single module)
+{ type: 'scanUpdate', tokenAddress, module: 'fresh_wallets', data: {...} }
+
+// 4. Init Token (includes scan data)
+{ type: 'init-token', tokenAddress, data: { 
+  tokenInfo, transactionsData, statsData, topTradersData, 
+  holdersData, holdersChartData,
+  scanData,    // <-- Scanner results (9 modules)
+  scanStatus   // <-- { status, source, lastScan, scanCount }
+}}
+
+// 5. Request Scan (client-initiated)
+// Client sends:
+{ type: 'requestScan', tokenAddress, modules?: ['bundle_data'], forceRescan?: false }
+
+// Server responds:
+{ type: 'scanRequestResponse', tokenAddress, status: 'accepted'|'rate_limited'|'already_scanning' }
+```
 
 ---
 
@@ -275,10 +312,10 @@ const stats = scanCacheManager.getStats();
 | Priority | Phase | Est. Time | Status |
 |----------|-------|-----------|--------|
 | 🔴 P0 | Phase 2 (Core Integration) | 4 hours   | ✅ Done |
-| 🔴 P0 | Phase 5.1 (WebSocket Broadcast) | 4 hours   | ⏳ Next |
+| 🔴 P0 | Phase 5 (WebSocket Broadcast) | 4 hours   | ✅ Done |
 | 🟠 P1 | Phase 4 (Memory Cache) | 3 hours   | ✅ Done |
 | 🟠 P1 | Phase 3 (Reactive Scan) | 3 hours   | ✅ Done |
-| 🟡 P2 | Phase 6 (Rate Limiting) | 2 hours   | Pending |
+| 🟡 P2 | Phase 6 (Rate Limiting) | 2 hours   | ⏳ Next |
 | 🟢 P3 | Phase 7 (Testing) | 3 hours   | Pending |
 | ⚪ P4 | Phase 8 (Documentation) | 0.5 hours | Pending |
 
