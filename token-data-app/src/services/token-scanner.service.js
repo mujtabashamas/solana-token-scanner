@@ -5,11 +5,16 @@
  * When a token is received, this service initiates the scanning process,
  * saves results to TokenScan entity, and keeps updating as new data arrives.
  * 
- * DEVELOPER NOTES:
- * - Extend the scanToken() method to add your scanning logic
- * - Use updateScanResults() to persist data to TokenScan entity
- * - Scanner updates reactively when new token data arrives
- * - Add custom scanning modules in the scanModules object
+ * SCANNER MODULES INTEGRATED:
+ * - bundle-checker: Bundle/sniper/insider detection
+ * - top-holders: Top holder analysis with PnL
+ * - early-buyers: Early buyer detection and status
+ * - fresh-wallets: Fresh wallet identification
+ * - whale-wallets: Whale wallet tracking
+ * - kol-wallets: KOL wallet detection
+ * - tracked-wallets: User-tracked wallet monitoring
+ * - dev-history: Developer token history
+ * - similar-tokens: Similar token detection
  */
 
 // ============================================================================
@@ -23,6 +28,46 @@ const { createLogger } = require("../utils/logger");
 const CONFIG = require("../config");
 const tokenStreamManager = require("./token-stream-manager.service");
 const tokenScannerEvents = require("./event-emitter.service");
+
+// ============================================================================
+// SCANNER MODULES (from root /src)
+// ============================================================================
+
+const scanner = require("../../../src");
+const { fetchTokenHoldersPaginated } = require("../../../src/utils/solanatracker-api");
+
+// ============================================================================
+// CONCURRENCY CONTROL
+// ============================================================================
+
+/**
+ * Simple concurrency limiter for parallel module execution
+ * Prevents overwhelming APIs with too many concurrent requests
+ */
+const createLimiter = (concurrency) => {
+  let active = 0;
+  const queue = [];
+
+  const next = () => {
+    if (queue.length > 0 && active < concurrency) {
+      active++;
+      const { fn, resolve, reject } = queue.shift();
+      fn().then(resolve).catch(reject).finally(() => {
+        active--;
+        next();
+      });
+    }
+  };
+
+  return (fn) => new Promise((resolve, reject) => {
+    queue.push({ fn, resolve, reject });
+    next();
+  });
+};
+
+// Limit concurrent module executions (prevent API rate limiting)
+const MODULE_CONCURRENCY_LIMIT = 4;
+const limitConcurrency = createLimiter(MODULE_CONCURRENCY_LIMIT);
 
 // ============================================================================
 // INITIALIZATION
@@ -53,8 +98,10 @@ const SCAN_STATUS = {
  * Main entry point to start scanning a token
  * @param {string} tokenAddress - The token mint address to scan
  * @param {object} options - Optional configuration
- * @param {boolean} options.forceRescan - Force rescan even if already scanned
- * @param {boolean} options.skipIfActive - Skip if scan is already in progress
+ * @param {boolean} [options.forceRescan=false] - Force rescan even if already scanned
+ * @param {boolean} [options.skipIfActive=true] - Skip if scan is already in progress
+ * @param {string[]} [options.kolList=[]] - Array of KOL wallet addresses to check against holders
+ * @param {string[]} [options.trackedList=[]] - Array of user-tracked wallet addresses to check against holders
  * @returns {Promise<object>} - Scan result with status and data
  */
 const scanToken = async (tokenAddress, options = {}) => {
@@ -140,8 +187,8 @@ const performScan = async (tokenAddress, options = {}) => {
     // Initialize scan record
     let scanRecord = await getOrCreateScanRecord(tokenAddress);
 
-    // Execute scan modules
-    const scanResults = await executeScanModules(tokenAddress, scanRecord);
+    // Execute scan modules with options (kolList, trackedList, etc.)
+    const scanResults = await executeScanModules(tokenAddress, scanRecord, options);
 
     // Update scan record with results
     await updateScanResults(tokenAddress, scanResults);
@@ -183,9 +230,16 @@ const performScan = async (tokenAddress, options = {}) => {
 
 /**
  * Execute all scan modules
+ * Implements shared data fetching to reduce API calls.
+ * 
+ * Shared Data Strategy:
+ * - tokenInfo: fetched once, passed to bundle-checker, fresh-wallets, dev-history, similar-tokens
+ * - holders: fetched once, passed to top-holders, fresh-wallets, whale-wallets, kol-wallets
+ * - (transactions are fetched internally by bundle-checker and early-buyers)
+ * 
  * @private
  */
-const executeScanModules = async (tokenAddress, scanRecord) => {
+const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   const results = {
     bundle_data: scanRecord.bundle_data || null,
     tracked_wallets: scanRecord.tracked_wallets || null,
@@ -198,22 +252,198 @@ const executeScanModules = async (tokenAddress, scanRecord) => {
     similar_tokens: scanRecord.similar_tokens || null,
   };
 
-  // TODO: Implement your scanning modules here
-  // Example structure:
-  // 
-  // try {
-  //   results.bundle_data = await scanBundleData(tokenAddress);
-  // } catch (error) {
-  //   logger.warn(`Bundle data scan failed: ${error.message}`);
-  // }
-  //
-  // try {
-  //   results.tracked_wallets = await scanTrackedWallets(tokenAddress);
-  // } catch (error) {
-  //   logger.warn(`Tracked wallets scan failed: ${error.message}`);
-  // }
-  //
-  // Add more scan modules as needed...
+  const startTime = Date.now();
+  const moduleDurations = {};
+  
+  logger.info(`[executeScanModules] Starting scan for ${tokenAddress}`);
+
+  /**
+   * Wrapper to time module execution and emit progress events
+   */
+  const runModule = async (moduleName, resultKey, fn) => {
+    const moduleStart = Date.now();
+    try {
+      const result = await fn();
+      const duration = Date.now() - moduleStart;
+      moduleDurations[moduleName] = duration;
+      results[resultKey] = result;
+      
+      logger.info(`[${moduleName}] completed in ${duration}ms`);
+      
+      // Emit progress event for real-time UI updates
+      tokenScannerEvents.emit("scanModuleCompleted", {
+        tokenAddress,
+        module: moduleName,
+        resultKey,
+        duration,
+        success: true,
+      });
+      
+      return result;
+    } catch (error) {
+      const duration = Date.now() - moduleStart;
+      moduleDurations[moduleName] = duration;
+      
+      logger.warn(`[${moduleName}] failed in ${duration}ms: ${error.message}`);
+      
+      results[resultKey] = { error: error.message, analyzed_at: new Date() };
+      
+      // Emit progress event for failure
+      tokenScannerEvents.emit("scanModuleCompleted", {
+        tokenAddress,
+        module: moduleName,
+        resultKey,
+        duration,
+        success: false,
+        error: error.message,
+      });
+      
+      return null;
+    }
+  };
+
+  // ========================================================================
+  // PHASE 1: Fetch shared data (tokenInfo, holders)
+  // ========================================================================
+  
+  let tokenInfo = null;
+  let holders = null;
+  let devAddress = null;
+  const fetchDurations = {};
+
+  try {
+    const fetchStart = Date.now();
+    logger.debug(`[executeScanModules] Fetching tokenInfo for ${tokenAddress}`);
+    tokenInfo = await scanner.bundleChecker.fetchTokenInfo(tokenAddress);
+    fetchDurations.tokenInfo = Date.now() - fetchStart;
+    
+    if (tokenInfo?.pools?.[0]?.deployer) {
+      devAddress = tokenInfo.pools[0].deployer;
+    }
+    logger.debug(`[executeScanModules] TokenInfo fetched in ${fetchDurations.tokenInfo}ms, devAddress: ${devAddress || 'unknown'}`);
+  } catch (error) {
+    logger.warn(`[executeScanModules] Failed to fetch tokenInfo: ${error.message}`);
+  }
+
+  try {
+    const fetchStart = Date.now();
+    logger.debug(`[executeScanModules] Fetching holders for ${tokenAddress}`);
+    holders = await fetchTokenHoldersPaginated(tokenAddress);
+    fetchDurations.holders = Date.now() - fetchStart;
+    logger.debug(`[executeScanModules] Fetched ${holders?.length || 0} holders in ${fetchDurations.holders}ms`);
+  } catch (error) {
+    logger.warn(`[executeScanModules] Failed to fetch holders: ${error.message}`);
+  }
+
+  // ========================================================================
+  // PHASE 2: Execute all scan modules in parallel (with concurrency limit)
+  // ========================================================================
+
+  const modulePromises = [];
+
+  // 1. Bundle Checker (uses tokenInfo)
+  modulePromises.push(
+    limitConcurrency(() => runModule("bundle-checker", "bundle_data", async () => {
+      const bundleResult = await scanner.getBundleAnalysis(tokenAddress, {
+        tokenInfo,
+        holders,
+      });
+      return bundleResult;
+    }))
+  );
+
+  // 2. Top Holders (primary holder consumer)
+  modulePromises.push(
+    limitConcurrency(() => runModule("top-holders", "top_holder_wallets", async () => {
+      const topHoldersResult = await scanner.getTopHolders(tokenAddress);
+      return topHoldersResult;
+    }))
+  );
+
+  // 3. Early Buyers
+  modulePromises.push(
+    limitConcurrency(() => runModule("early-buyers", "early_buyer_wallets", async () => {
+      const earlyBuyersResult = await scanner.getEarlyBuyers(tokenAddress);
+      return earlyBuyersResult;
+    }))
+  );
+
+  // 4. Dev History (needs devAddress from tokenInfo)
+  modulePromises.push(
+    limitConcurrency(() => runModule("dev-history", "dev_tokens_history", async () => {
+      if (!devAddress) {
+        logger.debug(`[dev-history] Skipping: no devAddress`);
+        return { tokens: [], analytics: {}, analyzed_at: new Date() };
+      }
+      const devHistoryResult = await scanner.getDevHistory(devAddress, tokenAddress);
+      return devHistoryResult;
+    }))
+  );
+
+  // 5. Similar Tokens (uses tokenInfo internally)
+  modulePromises.push(
+    limitConcurrency(() => runModule("similar-tokens", "similar_tokens", async () => {
+      const similarResult = await scanner.getSimilarTokens(tokenAddress, { tokenInfo });
+      return similarResult;
+    }))
+  );
+
+  // 6. Fresh Wallets (uses holders + tokenInfo for creation timestamp)
+  modulePromises.push(
+    limitConcurrency(() => runModule("fresh-wallets", "fresh_wallets", async () => {
+      const freshResult = await scanner.getFreshWallets(tokenAddress, {
+        holders,
+        tokenInfo: tokenInfo ? { creationTimestamp: tokenInfo.pools?.[0]?.createdAt } : undefined,
+      });
+      return freshResult;
+    }))
+  );
+
+  // 7. Whale Wallets (uses holders)
+  modulePromises.push(
+    limitConcurrency(() => runModule("whale-wallets", "whale_wallets", async () => {
+      const whaleResult = await scanner.getWhaleWallets(tokenAddress, { holders });
+      return whaleResult;
+    }))
+  );
+
+  // 8. KOL Wallets (uses holders, needs KOL list)
+  modulePromises.push(
+    limitConcurrency(() => runModule("kol-wallets", "kol_wallets", async () => {
+      const kolList = options.kolList || [];
+      
+      if (kolList.length === 0) {
+        logger.debug(`[kol-wallets] Skipping: no KOL list provided`);
+        return { wallets: [], analytics: {}, analyzed_at: new Date() };
+      }
+
+      const kolResult = await scanner.getKOLWallets(tokenAddress, kolList, { holders });
+      return kolResult;
+    }))
+  );
+
+  // 9. Tracked Wallets (uses holders, needs tracked wallet list)
+  modulePromises.push(
+    limitConcurrency(() => runModule("tracked-wallets", "tracked_wallets", async () => {
+      const trackedList = options.trackedList || [];
+      
+      if (trackedList.length === 0) {
+        logger.debug(`[tracked-wallets] Skipping: no tracked list provided`);
+        return { wallets: [], analytics: {}, analyzed_at: new Date() };
+      }
+
+      const trackedResult = await scanner.getTrackedWallets(tokenAddress, trackedList, { holders });
+      return trackedResult;
+    }))
+  );
+
+  // Wait for all modules to complete
+  await Promise.allSettled(modulePromises);
+
+  const duration = Date.now() - startTime;
+  logger.info(`[executeScanModules] Scan completed for ${tokenAddress} in ${duration}ms`);
+  logger.debug(`[executeScanModules] Module durations:`, moduleDurations);
+  logger.debug(`[executeScanModules] Fetch durations:`, fetchDurations);
 
   return results;
 };
