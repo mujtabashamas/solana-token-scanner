@@ -29,6 +29,7 @@ const CONFIG = require("../config");
 const tokenStreamManager = require("./token-stream-manager.service");
 const tokenScannerEvents = require("./event-emitter.service");
 const scanCacheManager = require("./scan-cache-manager.service");
+const scannerMetrics = require("./scanner-metrics.service");
 
 // ============================================================================
 // SCANNER MODULES (from root /src)
@@ -211,7 +212,11 @@ const scanToken = async (tokenAddress, options = {}) => {
  * @private
  */
 const performScan = async (tokenAddress, options = {}) => {
+  const scanStartTime = Date.now();
   logger.info(`Starting scan for token: ${tokenAddress}`);
+
+  // Record scan start in metrics
+  scannerMetrics.recordScanStart(tokenAddress);
 
   // Update status to scanning
   await updateScanStatus(tokenAddress, SCAN_STATUS.SCANNING);
@@ -236,6 +241,10 @@ const performScan = async (tokenAddress, options = {}) => {
     // Update status to completed
     await updateScanStatus(tokenAddress, SCAN_STATUS.COMPLETED);
 
+    // Record scan completion in metrics
+    const scanDuration = Date.now() - scanStartTime;
+    scannerMetrics.recordScanEnd(tokenAddress, scanDuration, "success");
+
     // Emit scan completed event for WebSocket broadcasting
     tokenScannerEvents.emit("scanStatusUpdate", {
       tokenAddress,
@@ -244,17 +253,24 @@ const performScan = async (tokenAddress, options = {}) => {
       message: "Token scan completed successfully",
     });
 
-    logger.info(`Scan completed for token: ${tokenAddress}`);
+    logger.info(`Scan completed for token: ${tokenAddress}`, {
+      duration: scanDuration,
+    });
 
     return {
       status: "success",
       tokenAddress,
       scanResults,
+      duration: scanDuration,
       message: "Token scan completed successfully",
     };
   } catch (error) {
     logger.error(`Scan failed for token ${tokenAddress}:`, error);
     await updateScanStatus(tokenAddress, SCAN_STATUS.FAILED);
+
+    // Record scan failure in metrics
+    const scanDuration = Date.now() - scanStartTime;
+    scannerMetrics.recordScanEnd(tokenAddress, scanDuration, "failed");
 
     // Emit scan failed event
     tokenScannerEvents.emit("scanStatusUpdate", {
@@ -308,6 +324,9 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
       moduleDurations[moduleName] = duration;
       results[resultKey] = result;
       
+      // Record module duration metrics
+      scannerMetrics.recordModuleDuration(moduleName, duration, true);
+      
       logger.info(`[${moduleName}] completed in ${duration}ms`);
       
       // Emit progress event for real-time UI updates
@@ -323,6 +342,9 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
     } catch (error) {
       const duration = Date.now() - moduleStart;
       moduleDurations[moduleName] = duration;
+      
+      // Record module duration metrics (failure)
+      scannerMetrics.recordModuleDuration(moduleName, duration, false);
       
       logger.warn(`[${moduleName}] failed in ${duration}ms: ${error.message}`);
       

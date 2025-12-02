@@ -103,5 +103,29 @@ module.exports = {
         activityLevel: parseInt(process.env.SCANNER_PRIORITY_ACTIVITY) || 3,
       },
     },
+
+    // Metrics and rate limiting configuration
+    METRICS: {
+      // Rate limits per minute for external APIs
+      RATE_LIMITS: {
+        helius: parseInt(process.env.SCANNER_RATE_LIMIT_HELIUS) || 100,
+        solanatracker: parseInt(process.env.SCANNER_RATE_LIMIT_SOLANATRACKER) || 60,
+        default: parseInt(process.env.SCANNER_RATE_LIMIT_DEFAULT) || 50,
+      },
+      
+      // Sliding window size for rate limiting (ms)
+      RATE_WINDOW: parseInt(process.env.SCANNER_RATE_WINDOW) || 60 * 1000, // 1 minute
+      
+      // Metrics retention period (ms)
+      METRICS_RETENTION: parseInt(process.env.SCANNER_METRICS_RETENTION) || 60 * 60 * 1000, // 1 hour
+      
+      // How often to clean up old metrics (ms)
+      CLEANUP_INTERVAL: parseInt(process.env.SCANNER_METRICS_CLEANUP_INTERVAL) || 5 * 60 * 1000, // 5 minutes
+      
+      // Retry configuration
+      MAX_RETRIES: parseInt(process.env.SCANNER_MAX_RETRIES) || 3,
+      RETRY_BASE_DELAY: parseInt(process.env.SCANNER_RETRY_BASE_DELAY) || 1000, // 1 second
+      RETRY_MAX_DELAY: parseInt(process.env.SCANNER_RETRY_MAX_DELAY) || 30000, // 30 seconds
+    },
   },
 };

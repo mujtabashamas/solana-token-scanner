@@ -11,6 +11,7 @@
 const { createLogger } = require("../utils/logger");
 const tokenStreamManager = require("./token-stream-manager.service");
 const tokenScannerEvents = require("./event-emitter.service");
+const scannerMetrics = require("./scanner-metrics.service");
 const CONFIG = require("../config");
 
 const logger = createLogger("SCAN-CACHE-MANAGER");
@@ -179,16 +180,19 @@ class ScanCacheManager {
     
     if (!entry) {
       this.stats.cacheMisses++;
+      scannerMetrics.recordCacheMiss();
       return null;
     }
     
     // Check if data is stale
     if (this.isStale(entry)) {
       this.stats.cacheMisses++;
+      scannerMetrics.recordCacheMiss();
       return { ...entry, stale: true };
     }
     
     this.stats.cacheHits++;
+    scannerMetrics.recordCacheHit();
     entry.lastAccess = Date.now();
     entry.accessCount++;
     
