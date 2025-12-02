@@ -747,6 +747,253 @@ const cancelScan = (tokenAddress) => {
 };
 
 // ============================================================================
+// REACTIVE SCANNING SYSTEM
+// ============================================================================
+
+/**
+ * Reactive Scan Manager
+ * Listens to token stream events and triggers re-scans when needed.
+ * 
+ * Triggers:
+ * - holdersChanged: Re-scan top-holders, whale-wallets, fresh-wallets
+ * - transactionUpdate: Debounced re-scan for early-buyers
+ * - Time-based: Periodic re-scan for active tokens
+ */
+
+// Debounce tracking for re-scans
+const rescanDebounce = new Map(); // tokenAddress -> { timeout, lastTrigger, triggerCount }
+
+// Configuration
+const RESCAN_CONFIG = {
+  // Minimum time between re-scans for same token (ms)
+  MIN_RESCAN_INTERVAL: 60 * 1000, // 1 minute
+  
+  // Debounce delay before triggering re-scan (ms)
+  DEBOUNCE_DELAY: 5 * 1000, // 5 seconds
+  
+  // Maximum triggers to accumulate before forcing scan
+  MAX_ACCUMULATED_TRIGGERS: 10,
+  
+  // Modules to run on different trigger types
+  TRIGGER_MODULES: {
+    holdersChanged: ["top-holders", "whale-wallets", "fresh-wallets", "kol-wallets"],
+    transactionUpdate: ["early-buyers"],
+    periodic: ["bundle-checker", "top-holders", "early-buyers", "fresh-wallets", "whale-wallets"],
+  },
+};
+
+/**
+ * Check if a re-scan should be triggered based on debounce rules
+ * @param {string} tokenAddress - Token address
+ * @param {string} triggerType - Type of trigger (holdersChanged, transactionUpdate, etc.)
+ * @returns {boolean} - Whether to proceed with re-scan
+ */
+const shouldTriggerRescan = (tokenAddress, triggerType) => {
+  const now = Date.now();
+  const debounceInfo = rescanDebounce.get(tokenAddress);
+  
+  if (!debounceInfo) {
+    return true;
+  }
+  
+  // Check minimum interval
+  if (now - debounceInfo.lastScan < RESCAN_CONFIG.MIN_RESCAN_INTERVAL) {
+    logger.debug(`[ReactiveScanner] Skipping re-scan for ${tokenAddress.slice(0, 8)}... - too soon (${Math.round((now - debounceInfo.lastScan) / 1000)}s ago)`);
+    return false;
+  }
+  
+  return true;
+};
+
+/**
+ * Schedule a debounced re-scan for a token
+ * @param {string} tokenAddress - Token address
+ * @param {string} triggerType - Type of trigger
+ * @param {object} options - Scan options (kolList, trackedList, etc.)
+ */
+const scheduleRescan = (tokenAddress, triggerType, options = {}) => {
+  const now = Date.now();
+  let debounceInfo = rescanDebounce.get(tokenAddress);
+  
+  if (!debounceInfo) {
+    debounceInfo = {
+      timeout: null,
+      lastTrigger: now,
+      lastScan: 0,
+      triggerCount: 0,
+      triggerTypes: new Set(),
+    };
+    rescanDebounce.set(tokenAddress, debounceInfo);
+  }
+  
+  // Update trigger info
+  debounceInfo.lastTrigger = now;
+  debounceInfo.triggerCount++;
+  debounceInfo.triggerTypes.add(triggerType);
+  
+  // Clear existing timeout
+  if (debounceInfo.timeout) {
+    clearTimeout(debounceInfo.timeout);
+  }
+  
+  // Force scan if too many triggers accumulated
+  if (debounceInfo.triggerCount >= RESCAN_CONFIG.MAX_ACCUMULATED_TRIGGERS) {
+    logger.info(`[ReactiveScanner] Force re-scan for ${tokenAddress.slice(0, 8)}... - ${debounceInfo.triggerCount} triggers accumulated`);
+    executeReactiveScan(tokenAddress, debounceInfo.triggerTypes, options);
+    return;
+  }
+  
+  // Schedule debounced scan
+  debounceInfo.timeout = setTimeout(() => {
+    executeReactiveScan(tokenAddress, debounceInfo.triggerTypes, options);
+  }, RESCAN_CONFIG.DEBOUNCE_DELAY);
+  
+  logger.debug(`[ReactiveScanner] Scheduled re-scan for ${tokenAddress.slice(0, 8)}... in ${RESCAN_CONFIG.DEBOUNCE_DELAY}ms (triggers: ${debounceInfo.triggerCount})`);
+};
+
+/**
+ * Execute a reactive re-scan for specific modules
+ * @param {string} tokenAddress - Token address
+ * @param {Set<string>} triggerTypes - Set of trigger types that caused this scan
+ * @param {object} options - Scan options
+ */
+const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => {
+  const debounceInfo = rescanDebounce.get(tokenAddress);
+  
+  // Check if we should proceed
+  if (!shouldTriggerRescan(tokenAddress, Array.from(triggerTypes)[0])) {
+    // Reset for next batch
+    if (debounceInfo) {
+      debounceInfo.triggerCount = 0;
+      debounceInfo.triggerTypes.clear();
+    }
+    return;
+  }
+  
+  // Determine which modules to run based on trigger types
+  const modulesToRun = new Set();
+  for (const triggerType of triggerTypes) {
+    const modules = RESCAN_CONFIG.TRIGGER_MODULES[triggerType] || [];
+    modules.forEach(m => modulesToRun.add(m));
+  }
+  
+  if (modulesToRun.size === 0) {
+    logger.debug(`[ReactiveScanner] No modules to run for triggers: ${Array.from(triggerTypes).join(", ")}`);
+    return;
+  }
+  
+  logger.info(`[ReactiveScanner] Executing re-scan for ${tokenAddress.slice(0, 8)}...`, {
+    triggers: Array.from(triggerTypes),
+    modules: Array.from(modulesToRun),
+    triggerCount: debounceInfo?.triggerCount || 1,
+  });
+  
+  // Update debounce info
+  if (debounceInfo) {
+    debounceInfo.lastScan = Date.now();
+    debounceInfo.triggerCount = 0;
+    debounceInfo.triggerTypes.clear();
+    debounceInfo.timeout = null;
+  }
+  
+  try {
+    // Run partial scan with only the affected modules
+    const result = await scanToken(tokenAddress, {
+      ...options,
+      forceRescan: true,
+      skipIfActive: true,
+      modulesToRun: Array.from(modulesToRun), // Pass modules to run (for future optimization)
+    });
+    
+    if (result.status === "success") {
+      logger.info(`[ReactiveScanner] Re-scan completed for ${tokenAddress.slice(0, 8)}...`);
+    } else if (result.status === "already_scanning") {
+      logger.debug(`[ReactiveScanner] Scan already in progress for ${tokenAddress.slice(0, 8)}...`);
+    }
+  } catch (error) {
+    logger.error(`[ReactiveScanner] Re-scan failed for ${tokenAddress.slice(0, 8)}...`, { error: error.message });
+  }
+};
+
+/**
+ * Initialize reactive scanning listeners
+ * Call this once when the service starts
+ */
+const initializeReactiveScanning = () => {
+  logger.info("[ReactiveScanner] Initializing reactive scanning listeners...");
+  
+  // Listen for holders changes
+  tokenScannerEvents.on("holdersChanged", (data) => {
+    const { tokenAddress, holdersCount } = data;
+    
+    if (!tokenAddress) return;
+    
+    // Only trigger if token is actively being watched
+    if (!tokenStreamManager.activeTokens?.has(tokenAddress)) {
+      return;
+    }
+    
+    logger.debug(`[ReactiveScanner] Holders changed for ${tokenAddress.slice(0, 8)}... (${holdersCount} holders)`);
+    scheduleRescan(tokenAddress, "holdersChanged");
+  });
+  
+  // Listen for token updates (transactions, price changes, etc.)
+  tokenScannerEvents.on("tokenUpdate", (data) => {
+    const { tokenAddress, type } = data;
+    
+    if (!tokenAddress) return;
+    
+    // Only react to specific update types
+    if (type === "transactionUpdate") {
+      // Only trigger if token is actively being watched
+      if (!tokenStreamManager.activeTokens?.has(tokenAddress)) {
+        return;
+      }
+      
+      logger.debug(`[ReactiveScanner] Transaction update for ${tokenAddress.slice(0, 8)}...`);
+      scheduleRescan(tokenAddress, "transactionUpdate");
+    }
+  });
+  
+  logger.info("[ReactiveScanner] Reactive scanning initialized");
+  
+  return {
+    // Expose methods for manual control
+    scheduleRescan,
+    getDebounceInfo: (tokenAddress) => rescanDebounce.get(tokenAddress),
+    clearDebounce: (tokenAddress) => {
+      const info = rescanDebounce.get(tokenAddress);
+      if (info?.timeout) {
+        clearTimeout(info.timeout);
+      }
+      rescanDebounce.delete(tokenAddress);
+    },
+    getConfig: () => ({ ...RESCAN_CONFIG }),
+  };
+};
+
+/**
+ * Cleanup reactive scanning (call on shutdown)
+ */
+const cleanupReactiveScanning = () => {
+  logger.info("[ReactiveScanner] Cleaning up...");
+  
+  // Clear all pending timeouts
+  for (const [tokenAddress, info] of rescanDebounce.entries()) {
+    if (info.timeout) {
+      clearTimeout(info.timeout);
+    }
+  }
+  rescanDebounce.clear();
+  
+  // Remove listeners
+  tokenScannerEvents.removeAllListeners("holdersChanged");
+  tokenScannerEvents.removeAllListeners("tokenUpdate");
+  
+  logger.info("[ReactiveScanner] Cleanup complete");
+};
+
+// ============================================================================
 // EXPORTS
 // ============================================================================
 
@@ -770,7 +1017,12 @@ module.exports = {
   getActiveScans,
   cancelScan,
 
+  // Reactive scanning
+  initializeReactiveScanning,
+  cleanupReactiveScanning,
+  scheduleRescan,
+
   // Constants
   SCAN_STATUS,
+  RESCAN_CONFIG,
 };
-

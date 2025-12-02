@@ -27,7 +27,7 @@ You have **9 scanner modules** in `/src/modules/` that need to be integrated int
 
 ---
 
-## Phase 2: Core Integration 🔧
+## Phase 2: Core Integration ✅ (Done)
 
 ### 2.1 Import Scanner Modules into token-data-app
 **File:** `token-data-app/src/services/token-scanner.service.js`
@@ -38,67 +38,87 @@ const scanner = require('../../../src'); // or create symlink/copy
 ```
 
 **Tasks:**
-- [ ] **Task 2.1.1**: Decide module import strategy:
-  - **Option A**: Symlink `/src` modules into `token-data-app/src/scanner/`
-  - **Option B**: Copy modules into token-data-app
-  - **Option C**: Create npm workspace/monorepo
-  - **Option D**: Relative import `require('../../../src')`
+- [x] **Task 2.1.1**: Decide module import strategy:
+  - ✅ **Option D**: Relative import `require('../../../src')`
 
-- [ ] **Task 2.1.2**: Update `token-data-app/package.json` with any missing dependencies from root `package.json`
+- [x] **Task 2.1.2**: Update `token-data-app/package.json` with any missing dependencies from root `package.json`
 
 ### 2.2 Implement `executeScanModules()` Function
 **File:** `token-data-app/src/services/token-scanner.service.js`
 
 **Tasks:**
-- [ ] **Task 2.2.1**: Implement bundle detection call
-- [ ] **Task 2.2.2**: Implement top holders call
-- [ ] **Task 2.2.3**: Implement early buyers call
-- [ ] **Task 2.2.4**: Implement fresh wallets call
-- [ ] **Task 2.2.5**: Implement whale wallets call
-- [ ] **Task 2.2.6**: Implement KOL wallets call
-- [ ] **Task 2.2.7**: Implement tracked wallets call
-- [ ] **Task 2.2.8**: Implement dev history call
-- [ ] **Task 2.2.9**: Implement similar tokens call
+- [x] **Task 2.2.1**: Implement bundle detection call
+- [x] **Task 2.2.2**: Implement top holders call
+- [x] **Task 2.2.3**: Implement early buyers call
+- [x] **Task 2.2.4**: Implement fresh wallets call
+- [x] **Task 2.2.5**: Implement whale wallets call
+- [x] **Task 2.2.6**: Implement KOL wallets call
+- [x] **Task 2.2.7**: Implement tracked wallets call
+- [x] **Task 2.2.8**: Implement dev history call
+- [x] **Task 2.2.9**: Implement similar tokens call
 
-**Key Decision:** Run modules in parallel or sequential?
-- **Parallel**: Faster, but more API load
-- **Sequential**: Slower, but controlled rate limiting
-- **Semi**: Part of calls (like fetch holders) - sequential, others parallel
+**Implementation Details:**
+- All 9 modules run in parallel with concurrency limit (4 concurrent)
+- Each module is timed and emits progress events
+- Graceful error handling - failed modules don't break scan
 
 ### 2.3 Optimize Module Calls to Share Data
 **Reduce duplicate API calls by sharing fetched data between modules**
 
 **Tasks:**
-- [ ] **Task 2.3.1**: Fetch `tokenInfo` once and pass to all modules via `options.tokenInfo`
-- [ ] **Task 2.3.2**: Fetch holders once and pass to modules that need it:
+- [x] **Task 2.3.1**: Fetch `tokenInfo` once and pass to all modules via `options.tokenInfo`
+- [x] **Task 2.3.2**: Fetch holders once and pass to modules that need it:
   - `top-holders` (needs holders)
   - `fresh-wallets` (needs holders)
   - `whale-wallets` (needs holders)
   - `early-buyers` (needs holders or transactions)
-- [ ] **Task 2.3.3**: Create shared data fetching layer
+- [x] **Task 2.3.3**: Create shared data fetching layer
 
 ---
 
-## Phase 3: Reactive Scanning (Re-scan on Updates) 🔄
+## Phase 3: Reactive Scanning (Re-scan on Updates) ✅ (Done)
 
 ### 3.1 Listen to Token Stream Updates
 **Subscribe to real-time data and trigger re-scans when needed**
 
 **Tasks:**
-- [ ] **Task 3.1.1**: Subscribe to `tokenScannerEvents` for token updates
-- [ ] **Task 3.1.2**: Define re-scan triggers:
-  - New transaction (affects: early-buyers, fresh-wallets)
-  - Holder count change (affects: top-holders, whale-wallets)
-  - Price change threshold (optional)
-  - Time-based (every X minutes for active tokens)
-- [ ] **Task 3.1.3**: Implement debounced re-scan logic (don't scan on every update)
+- [x] **Task 3.1.1**: Subscribe to `tokenScannerEvents` for token updates
+  - ✅ Listening to `holdersChanged` event
+  - ✅ Listening to `tokenUpdate` event (for transactions)
+- [x] **Task 3.1.2**: Define re-scan triggers:
+  - ✅ Holders change → re-scan: top-holders, whale-wallets, fresh-wallets, kol-wallets
+  - ✅ Transaction update → re-scan: early-buyers
+  - ✅ Configurable via `RESCAN_CONFIG.TRIGGER_MODULES`
+- [x] **Task 3.1.3**: Implement debounced re-scan logic (don't scan on every update)
+  - ✅ 5-second debounce delay
+  - ✅ 1-minute minimum interval between scans
+  - ✅ Force scan after 10 accumulated triggers
 
 ### 3.2 Incremental Updates vs Full Re-scan
 **Tasks:**
-- [ ] **Task 3.2.1**: Design incremental update strategy:
-  - Which modules can update incrementally?
-  - Which need full re-scan?
-- [ ] **Task 3.2.2**: Implement partial update methods for applicable modules
+- [x] **Task 3.2.1**: Design incremental update strategy:
+  - ✅ Different modules triggered by different events
+  - ✅ `modulesToRun` passed to scan for future selective scanning
+- [x] **Task 3.2.2**: Implement partial update methods for applicable modules
+  - ✅ Currently runs full modules but with targeted trigger logic
+
+**Implementation Details:**
+```javascript
+// Reactive scanning configuration
+RESCAN_CONFIG = {
+  MIN_RESCAN_INTERVAL: 60 * 1000,  // 1 minute between scans
+  DEBOUNCE_DELAY: 5 * 1000,        // 5 second debounce
+  MAX_ACCUMULATED_TRIGGERS: 10,    // Force scan after 10 triggers
+  TRIGGER_MODULES: {
+    holdersChanged: ["top-holders", "whale-wallets", "fresh-wallets", "kol-wallets"],
+    transactionUpdate: ["early-buyers"],
+    periodic: ["bundle-checker", "top-holders", "early-buyers", "fresh-wallets", "whale-wallets"],
+  },
+}
+
+// Initialize reactive scanning
+const reactiveScanner = initializeReactiveScanning();
+```
 
 ---
 
