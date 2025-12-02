@@ -122,12 +122,13 @@ const reactiveScanner = initializeReactiveScanning();
 
 ---
 
-## Phase 4: Memory & Caching Layer 💾
+## Phase 4: Memory & Caching Layer ✅ (Done)
 
 ### 4.1 In-Memory Token Scan Cache
 **Tasks:**
-- [ ] **Task 4.1.1**: Create `ScanCacheManager` service
-- [ ] **Task 4.1.2**: Define cache structure:
+- [x] **Task 4.1.1**: Create `ScanCacheManager` service
+  - ✅ Created `scan-cache-manager.service.js`
+- [x] **Task 4.1.2**: Define cache structure:
   ```javascript
   scanCache = Map<tokenAddress, {
     scanData: { bundle_data, fresh_wallets, ... },
@@ -137,17 +138,59 @@ const reactiveScanner = initializeReactiveScanning();
     isScanning: boolean
   }>
   ```
-- [ ] **Task 4.1.3**: Implement cache TTL and eviction policy
-- [ ] **Task 4.1.4**: Sync cache with PostgreSQL on intervals
+- [x] **Task 4.1.3**: Implement cache TTL and eviction policy
+  - ✅ 5-minute default TTL
+  - ✅ LRU-style eviction based on access count + recency
+  - ✅ Max cache size of 500 tokens
+- [x] **Task 4.1.4**: Sync cache with PostgreSQL on intervals
+  - ✅ 1-minute sync interval
+  - ✅ Only syncs entries updated since last sync
 
 ### 4.2 Smart Scan Scheduling
 **Tasks:**
-- [ ] **Task 4.2.1**: Prioritize tokens by:
-  - Active client count (more clients = higher priority)
-  - Last scan age
-  - Token activity level (trading volume)
-- [ ] **Task 4.2.2**: Implement scan queue with priority
-- [ ] **Task 4.2.3**: Rate limit scans per token (e.g., max 1 scan per 30 sec)
+- [x] **Task 4.2.1**: Prioritize tokens by:
+  - ✅ Active client count (more clients = higher priority)
+  - ✅ Last scan age (staleness)
+  - ✅ Token activity level (update count)
+- [x] **Task 4.2.2**: Implement scan queue with priority
+  - ✅ Priority-sorted queue
+  - ✅ `queueScan()` function with priority calculation
+- [x] **Task 4.2.3**: Rate limit scans per token (e.g., max 1 scan per 30 sec)
+  - ✅ 30-second minimum interval between scans
+  - ✅ `canScan()` function for rate limiting
+
+**Implementation Details:**
+```javascript
+// Cache configuration
+CACHE_CONFIG = {
+  DEFAULT_TTL: 5 * 60 * 1000,       // 5 minutes
+  MAX_CACHE_SIZE: 500,              // Maximum tokens in cache
+  MIN_SCAN_INTERVAL: 30 * 1000,     // 30 seconds between scans
+  DB_SYNC_INTERVAL: 60 * 1000,      // 1 minute sync to DB
+  CLEANUP_INTERVAL: 30 * 1000,      // 30 seconds cleanup check
+}
+
+// Priority weights for scan scheduling
+PRIORITY_WEIGHTS = {
+  clientCount: 10,      // More clients = higher priority
+  staleness: 5,         // Older data = higher priority
+  activityLevel: 3,     // More active token = higher priority
+}
+
+// Public API
+const scanCacheManager = require("./scan-cache-manager.service");
+
+// Get scan data (from cache or DB, queues scan if stale)
+const result = await scanCacheManager.getScanData(tokenAddress);
+// { source: 'cache'|'database', data: {...}, stale: boolean, lastScan: timestamp }
+
+// Queue a scan with priority
+scanCacheManager.queueScan(tokenAddress, options, priority);
+
+// Get cache statistics
+const stats = scanCacheManager.getStats();
+// { cacheHits, cacheMisses, hitRate, cacheSize, queueSize, activeTokens, ... }
+```
 
 ---
 
@@ -229,15 +272,15 @@ const reactiveScanner = initializeReactiveScanning();
 
 ## Priority Order (Recommended)
 
-| Priority | Phase | Est. Time | Impact |
+| Priority | Phase | Est. Time | Status |
 |----------|-------|-----------|--------|
-| 🔴 P0 | Phase 2 (Core Integration) | 4 hours   | Required |
-| 🔴 P0 | Phase 5.1 (WebSocket Broadcast) | 4 hours   | Required |
-| 🟠 P1 | Phase 4.1 (Memory Cache) | 3 hours   | High |
-| 🟠 P1 | Phase 3.1 (Reactive Scan) | 3 hours   | High |
-| 🟡 P2 | Phase 6.1 (Rate Limiting) | 2 hours   | Medium |
-| 🟢 P3 | Phase 7 (Testing) | 3 hours   | Nice to have |
-| ⚪ P4 | Phase 8 (Documentation) | 0.5 hours | Nice to have |
+| 🔴 P0 | Phase 2 (Core Integration) | 4 hours   | ✅ Done |
+| 🔴 P0 | Phase 5.1 (WebSocket Broadcast) | 4 hours   | ⏳ Next |
+| 🟠 P1 | Phase 4 (Memory Cache) | 3 hours   | ✅ Done |
+| 🟠 P1 | Phase 3 (Reactive Scan) | 3 hours   | ✅ Done |
+| 🟡 P2 | Phase 6 (Rate Limiting) | 2 hours   | Pending |
+| 🟢 P3 | Phase 7 (Testing) | 3 hours   | Pending |
+| ⚪ P4 | Phase 8 (Documentation) | 0.5 hours | Pending |
 
 ---
 

@@ -28,6 +28,7 @@ const { createLogger } = require("../utils/logger");
 const CONFIG = require("../config");
 const tokenStreamManager = require("./token-stream-manager.service");
 const tokenScannerEvents = require("./event-emitter.service");
+const scanCacheManager = require("./scan-cache-manager.service");
 
 // ============================================================================
 // SCANNER MODULES (from root /src)
@@ -66,7 +67,7 @@ const createLimiter = (concurrency) => {
 };
 
 // Limit concurrent module executions (prevent API rate limiting)
-const MODULE_CONCURRENCY_LIMIT = 4;
+const MODULE_CONCURRENCY_LIMIT = CONFIG.SCANNER.MODULE_CONCURRENCY_LIMIT;
 const limitConcurrency = createLimiter(MODULE_CONCURRENCY_LIMIT);
 
 // ============================================================================
@@ -100,12 +101,13 @@ const SCAN_STATUS = {
  * @param {object} options - Optional configuration
  * @param {boolean} [options.forceRescan=false] - Force rescan even if already scanned
  * @param {boolean} [options.skipIfActive=true] - Skip if scan is already in progress
+ * @param {boolean} [options.useCache=true] - Use cache manager for results
  * @param {string[]} [options.kolList=[]] - Array of KOL wallet addresses to check against holders
  * @param {string[]} [options.trackedList=[]] - Array of user-tracked wallet addresses to check against holders
  * @returns {Promise<object>} - Scan result with status and data
  */
 const scanToken = async (tokenAddress, options = {}) => {
-  const { forceRescan = false, skipIfActive = true } = options;
+  const { forceRescan = false, skipIfActive = true, useCache = true } = options;
 
   try {
     // Validate token address
@@ -123,7 +125,24 @@ const scanToken = async (tokenAddress, options = {}) => {
       };
     }
 
-    // Check if token already scanned (unless force rescan)
+    // Try cache first (unless force rescan)
+    if (useCache && !forceRescan) {
+      const cached = await scanCacheManager.getScanData(tokenAddress, false);
+      
+      if (cached.data && !cached.stale) {
+        logger.info(`Cache hit for token: ${tokenAddress} (source: ${cached.source})`);
+        return {
+          status: "cached",
+          tokenAddress,
+          scanResults: cached.data,
+          source: cached.source,
+          lastScan: cached.lastScan,
+          message: "Token data from cache",
+        };
+      }
+    }
+
+    // Check if token already scanned (database fallback, unless force rescan)
     if (!forceRescan) {
       const existingScan = await TokenScanRepository.findOne({
         where: { token_address: tokenAddress },
@@ -131,6 +150,22 @@ const scanToken = async (tokenAddress, options = {}) => {
 
       if (existingScan && existingScan.status === SCAN_STATUS.COMPLETED) {
         logger.info(`Token already scanned: ${tokenAddress}`);
+        
+        // Update cache from database
+        if (useCache) {
+          scanCacheManager.updateCache(tokenAddress, {
+            bundle_data: existingScan.bundle_data,
+            tracked_wallets: existingScan.tracked_wallets,
+            kol_wallets: existingScan.kol_wallets,
+            whale_wallets: existingScan.whale_wallets,
+            fresh_wallets: existingScan.fresh_wallets,
+            top_holder_wallets: existingScan.top_holder_wallets,
+            early_buyer_wallets: existingScan.early_buyer_wallets,
+            dev_tokens_history: existingScan.dev_tokens_history,
+            similar_tokens: existingScan.similar_tokens,
+          });
+        }
+        
         return {
           status: "already_scanned",
           tokenAddress,
@@ -138,6 +173,11 @@ const scanToken = async (tokenAddress, options = {}) => {
           message: "Token already scanned",
         };
       }
+    }
+
+    // Mark as scanning in cache
+    if (useCache) {
+      scanCacheManager.markScanning(tokenAddress);
     }
 
     // Create scan promise and track it
@@ -644,15 +684,35 @@ const isTokenInMemory = (tokenAddress) => {
 };
 
 /**
- * Get token data with fallback: memory -> database -> service
+ * Get token data with fallback: cache -> memory -> database -> service
  * @param {string} tokenAddress - The token address
+ * @param {object} options - Options
+ * @param {boolean} [options.includeScanData=true] - Include scan data from cache
+ * @param {boolean} [options.queueScanIfMissing=true] - Queue scan if data is missing/stale
  * @returns {Promise<object>} - Token data from best available source
  */
-const getTokenDataWithFallback = async (tokenAddress) => {
-  // Try memory first (fastest, most up-to-date)
+const getTokenDataWithFallback = async (tokenAddress, options = {}) => {
+  const { includeScanData = true, queueScanIfMissing = true } = options;
+  
+  let scanData = null;
+  
+  // Try to get scan data from cache
+  if (includeScanData) {
+    const cached = await scanCacheManager.getScanData(tokenAddress, queueScanIfMissing);
+    if (cached.data) {
+      scanData = {
+        source: cached.source,
+        data: cached.data,
+        stale: cached.stale,
+        lastScan: cached.lastScan,
+      };
+    }
+  }
+  
+  // Try memory first (fastest, most up-to-date for token data)
   const memoryData = getTokenDataFromMemory(tokenAddress);
   if (memoryData && memoryData.initialData) {
-    logger.info(`Using memory data for token: ${tokenAddress}`);
+    logger.debug(`Using memory data for token: ${tokenAddress}`);
     return {
       source: "memory",
       data: memoryData.initialData,
@@ -661,6 +721,7 @@ const getTokenDataWithFallback = async (tokenAddress) => {
         updateCount: memoryData.updateCount,
         clientCount: memoryData.clientCount,
       },
+      scanData,
     };
   }
 
@@ -673,7 +734,7 @@ const getTokenDataWithFallback = async (tokenAddress) => {
     });
 
     if (tokenFromDB && tokenFromDB.token) {
-      logger.info(`Using database data for token: ${tokenAddress}`);
+      logger.debug(`Using database data for token: ${tokenAddress}`);
       return {
         source: "database",
         data: tokenFromDB.token,
@@ -681,6 +742,7 @@ const getTokenDataWithFallback = async (tokenAddress) => {
           createdAt: tokenFromDB.createdAt,
           updatedAt: tokenFromDB.updatedAt,
         },
+        scanData,
       };
     }
   } catch (error) {
@@ -693,11 +755,12 @@ const getTokenDataWithFallback = async (tokenAddress) => {
     const tokenDataResult = await tokenService.fetchTokenData(tokenAddress);
 
     if (tokenDataResult && tokenDataResult.data) {
-      logger.info(`Using service data for token: ${tokenAddress}`);
+      logger.debug(`Using service data for token: ${tokenAddress}`);
       return {
         source: "service",
         data: tokenDataResult.data,
         metadata: {},
+        scanData,
       };
     }
   } catch (error) {
@@ -708,6 +771,7 @@ const getTokenDataWithFallback = async (tokenAddress) => {
     source: null,
     data: null,
     metadata: {},
+    scanData,
   };
 };
 
@@ -763,23 +827,19 @@ const cancelScan = (tokenAddress) => {
 // Debounce tracking for re-scans
 const rescanDebounce = new Map(); // tokenAddress -> { timeout, lastTrigger, triggerCount }
 
-// Configuration
+// Configuration (from centralized config)
 const RESCAN_CONFIG = {
   // Minimum time between re-scans for same token (ms)
-  MIN_RESCAN_INTERVAL: 60 * 1000, // 1 minute
+  MIN_RESCAN_INTERVAL: CONFIG.SCANNER.RESCAN.MIN_INTERVAL,
   
   // Debounce delay before triggering re-scan (ms)
-  DEBOUNCE_DELAY: 5 * 1000, // 5 seconds
+  DEBOUNCE_DELAY: CONFIG.SCANNER.RESCAN.DEBOUNCE_DELAY,
   
   // Maximum triggers to accumulate before forcing scan
-  MAX_ACCUMULATED_TRIGGERS: 10,
+  MAX_ACCUMULATED_TRIGGERS: CONFIG.SCANNER.RESCAN.MAX_ACCUMULATED_TRIGGERS,
   
   // Modules to run on different trigger types
-  TRIGGER_MODULES: {
-    holdersChanged: ["top-holders", "whale-wallets", "fresh-wallets", "kol-wallets"],
-    transactionUpdate: ["early-buyers"],
-    periodic: ["bundle-checker", "top-holders", "early-buyers", "fresh-wallets", "whale-wallets"],
-  },
+  TRIGGER_MODULES: CONFIG.SCANNER.RESCAN.TRIGGER_MODULES,
 };
 
 /**
@@ -922,6 +982,13 @@ const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => 
 const initializeReactiveScanning = () => {
   logger.info("[ReactiveScanner] Initializing reactive scanning listeners...");
   
+  // Initialize the cache manager with reference to this service
+  scanCacheManager.initialize({
+    scanToken,
+    getScanResults,
+    updateScanResults,
+  });
+  
   // Listen for holders changes
   tokenScannerEvents.on("holdersChanged", (data) => {
     const { tokenAddress, holdersCount } = data;
@@ -990,6 +1057,9 @@ const cleanupReactiveScanning = () => {
   tokenScannerEvents.removeAllListeners("holdersChanged");
   tokenScannerEvents.removeAllListeners("tokenUpdate");
   
+  // Shutdown cache manager
+  scanCacheManager.shutdown();
+  
   logger.info("[ReactiveScanner] Cleanup complete");
 };
 
@@ -1006,11 +1076,17 @@ module.exports = {
   getScanResults,
   updateScanResults,
 
-
   // Token memory access
   getTokenDataFromMemory,
   isTokenInMemory,
   getTokenDataWithFallback,
+
+  // Cache operations
+  getScanDataFromCache: (tokenAddress) => scanCacheManager.getScanData(tokenAddress),
+  refreshScanData: (tokenAddress, options) => scanCacheManager.refreshScanData(tokenAddress, options),
+  queueScan: (tokenAddress, options, priority) => scanCacheManager.queueScan(tokenAddress, options, priority),
+  getCacheStats: () => scanCacheManager.getStats(),
+  getCacheQueueStatus: () => scanCacheManager.getQueueStatus(),
 
   // Utility functions
   isScanActive,

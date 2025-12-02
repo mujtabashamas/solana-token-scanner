@@ -48,4 +48,60 @@ module.exports = {
   SOL_TRACKER_WS_URL: process.env.SOL_TRACKER_WS_URL,
   ZENROWS_API_KEY: process.env.ZENROWS_API_KEY,
   RPCFAST_X_TOKEN: process.env.RPCFAST_X_TOKEN,
+
+  // ============================================================================
+  // TOKEN SCANNER CONFIGURATION
+  // ============================================================================
+  SCANNER: {
+    // Module execution concurrency (how many modules run in parallel)
+    // Lower = less API load, Higher = faster scans
+    MODULE_CONCURRENCY_LIMIT: parseInt(process.env.SCANNER_MODULE_CONCURRENCY_LIMIT) || 4,
+
+    // Reactive scanning (re-scan triggers)
+    RESCAN: {
+      // Minimum time between re-scans for same token (ms)
+      MIN_INTERVAL: parseInt(process.env.SCANNER_RESCAN_MIN_INTERVAL) || 60 * 1000, // 1 minute
+      
+      // Debounce delay before triggering re-scan (ms)
+      DEBOUNCE_DELAY: parseInt(process.env.SCANNER_RESCAN_DEBOUNCE_DELAY) || 5 * 1000, // 5 seconds
+      
+      // Maximum triggers to accumulate before forcing scan
+      MAX_ACCUMULATED_TRIGGERS: parseInt(process.env.SCANNER_RESCAN_MAX_TRIGGERS) || 10,
+      
+      // Modules to run on different trigger types
+      TRIGGER_MODULES: {
+        holdersChanged: ["top-holders", "whale-wallets", "fresh-wallets", "kol-wallets"],
+        transactionUpdate: ["early-buyers"],
+        periodic: ["bundle-checker", "top-holders", "early-buyers", "fresh-wallets", "whale-wallets"],
+      },
+    },
+
+    // Cache configuration
+    CACHE: {
+      // Cache TTL (time to live) - how long before data is considered stale (ms)
+      DEFAULT_TTL: parseInt(process.env.SCANNER_CACHE_TTL) || 5 * 60 * 1000, // 5 minutes
+      
+      // Maximum tokens to keep in cache
+      MAX_SIZE: parseInt(process.env.SCANNER_CACHE_MAX_SIZE) || 500,
+      
+      // Minimum time between scans for same token (rate limiting) (ms)
+      MIN_SCAN_INTERVAL: parseInt(process.env.SCANNER_CACHE_MIN_SCAN_INTERVAL) || 30 * 1000, // 30 seconds
+      
+      // How often to sync cache to database (ms)
+      DB_SYNC_INTERVAL: parseInt(process.env.SCANNER_CACHE_DB_SYNC_INTERVAL) || 60 * 1000, // 1 minute
+      
+      // How often to run cache cleanup (ms)
+      CLEANUP_INTERVAL: parseInt(process.env.SCANNER_CACHE_CLEANUP_INTERVAL) || 30 * 1000, // 30 seconds
+      
+      // How often to process scan queue (ms)
+      QUEUE_PROCESS_INTERVAL: parseInt(process.env.SCANNER_CACHE_QUEUE_INTERVAL) || 5 * 1000, // 5 seconds
+      
+      // Priority weights for scan scheduling
+      PRIORITY_WEIGHTS: {
+        clientCount: parseInt(process.env.SCANNER_PRIORITY_CLIENT_COUNT) || 10,
+        staleness: parseInt(process.env.SCANNER_PRIORITY_STALENESS) || 5,
+        activityLevel: parseInt(process.env.SCANNER_PRIORITY_ACTIVITY) || 3,
+      },
+    },
+  },
 };
