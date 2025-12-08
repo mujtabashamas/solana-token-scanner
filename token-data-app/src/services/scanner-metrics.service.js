@@ -593,7 +593,9 @@ class ScannerMetrics {
     
     return {
       status,
-      uptime: metrics.uptimeFormatted,
+      uptime: metrics.uptime,
+      cacheHitRate: `${Math.round((this.scanMetrics.cached / Math.max(1, this.scanMetrics.total)) * 100)}%`,
+      activeScans: metrics.scans.inProgress,
       issues,
       metrics: {
         scansInProgress: metrics.scans.inProgress,
@@ -603,6 +605,25 @@ class ScannerMetrics {
       },
       timestamp: Date.now(),
     };
+  }
+  
+  /**
+   * Record an error
+   * @param {string} type - Error type
+   * @param {string} message - Error message
+   */
+  recordError(type, message) {
+    this.trackFailedToken(type, message);
+  }
+  
+  /**
+   * Get rate limiter status for a specific API
+   * @param {string} apiType - API type (helius, solanatracker, default)
+   * @returns {object} - Rate limiter status
+   */
+  getRateLimiterStatus(apiType) {
+    const limiter = this.rateLimiters[apiType] || this.rateLimiters.default;
+    return limiter.getStats();
   }
   
   /**

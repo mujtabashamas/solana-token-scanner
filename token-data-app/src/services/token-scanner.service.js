@@ -324,8 +324,8 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
       moduleDurations[moduleName] = duration;
       results[resultKey] = result;
       
-      // Record module duration metrics
-      scannerMetrics.recordModuleDuration(moduleName, duration, true);
+      // Record module execution metrics
+      scannerMetrics.recordModuleExecution(moduleName, duration, true);
       
       logger.info(`[${moduleName}] completed in ${duration}ms`);
       
@@ -343,8 +343,8 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
       const duration = Date.now() - moduleStart;
       moduleDurations[moduleName] = duration;
       
-      // Record module duration metrics (failure)
-      scannerMetrics.recordModuleDuration(moduleName, duration, false);
+      // Record module execution metrics (failure)
+      scannerMetrics.recordModuleExecution(moduleName, duration, false);
       
       logger.warn(`[${moduleName}] failed in ${duration}ms: ${error.message}`);
       

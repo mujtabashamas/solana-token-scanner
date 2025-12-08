@@ -25,7 +25,7 @@ app.use(express.json());
 
 // Health check endpoint
 app.get("/health", (req, res) => {
-  const scannerHealth = scannerMetrics.getHealthStatus();
+  const scannerHealth = scannerMetrics.getHealthCheck();
   res.json({
     status: "healthy",
     service: "Token Scanner Service",
@@ -368,7 +368,7 @@ app.get("/api/scanner/metrics", (req, res) => {
 // Scanner health endpoint
 app.get("/api/scanner/health", (req, res) => {
   try {
-    const health = scannerMetrics.getHealthStatus();
+    const health = scannerMetrics.getHealthCheck();
     const statusCode = health.status === "healthy" ? 200 : 
                        health.status === "degraded" ? 200 : 503;
     res.status(statusCode).json({

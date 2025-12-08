@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const getServerList = (uri) => uri.split(",").map((url) => url.trim());
+const getServerList = (uri) => uri ? uri.split(",").map((url) => url.trim()) : [];
 
 module.exports = {
   ENV: process.env.NODE_ENV || "development",
