@@ -14,6 +14,10 @@ const Preset = require("../entities/preset.entity");
 const MASTER_URL = config.DB.POSTGRES_MASTER_URL; // e.g. app-aurora-db.cluster-...amazonaws.com
 const REPLICA_URL = config.DB.POSTGRES_REPLICA_URL; // e.g. app-aurora-db.cluster-ro-...amazonaws.com
 
+// Determine if SSL should be used (disable for localhost)
+const isLocalhost = MASTER_URL && (MASTER_URL.includes('localhost') || MASTER_URL.includes('127.0.0.1'));
+const sslConfig = isLocalhost ? false : { rejectUnauthorized: false };
+
 // Normal AppDataSource (used AFTER database exists)
 let AppDataSource;
 
@@ -34,18 +38,18 @@ if (config.DB.POSTGRES_REPLICA_URL && config.DB.POSTGRES_REPLICA_URL !== "") {
     replication: {
       master: {
         url: MASTER_URL,
-        ssl: { rejectUnauthorized: false },
+        ssl: sslConfig,
       },
       slaves: [
         {
           url: REPLICA_URL,
-          ssl: { rejectUnauthorized: false },
+          ssl: sslConfig,
         },
       ],
     },
     synchronize: true,
     logging: false,
-    ssl: { rejectUnauthorized: false },
+    ssl: sslConfig,
     entities: [
       Token,
       HolderAnalytics,
@@ -62,7 +66,7 @@ if (config.DB.POSTGRES_REPLICA_URL && config.DB.POSTGRES_REPLICA_URL !== "") {
     url: MASTER_URL,
     synchronize: true,
     logging: false,
-    ssl: { rejectUnauthorized: false },
+    ssl: sslConfig,
     entities: [
       Token,
       HolderAnalytics,
@@ -103,7 +107,7 @@ const createDatabaseIfNotExists = async (retries = 5) => {
   for (let attempt = 0; attempt < retries; attempt++) {
     const client = new Client({
       connectionString: MASTER_URL.replace(databaseName, "postgres"),
-      ssl: { rejectUnauthorized: false },
+      ssl: sslConfig,
       connectionTimeoutMillis: 60000, // 60s timeout for Aurora Serverless
     });
 

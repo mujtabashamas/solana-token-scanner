@@ -13,6 +13,7 @@ const watchlistManager = require("./src/services/watchlist-manager.service");
 const holdersCacheManager = require("./src/services/holders-cache-manager.service");
 const chartCacheManager = require("./src/services/chart-cache-manager.service");
 const tokenScanner = require("./src/services/token-scanner.service");
+const scannerMetrics = require("./src/services/scanner-metrics.service");
 const NATS = require("./src/services/nats.service");
 const SUBJECTS = require("./src/config/subjects");
 
@@ -24,11 +25,17 @@ app.use(express.json());
 
 // Health check endpoint
 app.get("/health", (req, res) => {
+  const scannerHealth = scannerMetrics.getHealthCheck();
   res.json({
     status: "healthy",
     service: "Token Scanner Service",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
+    scanner: {
+      status: scannerHealth.status,
+      activeScans: scannerHealth.activeScans,
+      cacheHitRate: scannerHealth.cacheHitRate,
+    },
   });
 });
 
@@ -335,6 +342,44 @@ app.get("/api/scanner/active", async (req, res) => {
     res.status(500).json({
       status: false,
       message: "Failed to get active scans",
+      error: error.message,
+    });
+  }
+});
+
+// Scanner metrics endpoint
+app.get("/api/scanner/metrics", (req, res) => {
+  try {
+    const metrics = scannerMetrics.getMetrics();
+    res.json({
+      status: true,
+      data: metrics,
+    });
+  } catch (error) {
+    console.error("[API] Error getting scanner metrics:", error);
+    res.status(500).json({
+      status: false,
+      message: "Failed to get scanner metrics",
+      error: error.message,
+    });
+  }
+});
+
+// Scanner health endpoint
+app.get("/api/scanner/health", (req, res) => {
+  try {
+    const health = scannerMetrics.getHealthCheck();
+    const statusCode = health.status === "healthy" ? 200 : 
+                       health.status === "degraded" ? 200 : 503;
+    res.status(statusCode).json({
+      status: health.status === "healthy" || health.status === "degraded",
+      data: health,
+    });
+  } catch (error) {
+    console.error("[API] Error getting scanner health:", error);
+    res.status(500).json({
+      status: false,
+      message: "Failed to get scanner health",
       error: error.message,
     });
   }
