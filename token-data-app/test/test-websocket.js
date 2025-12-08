@@ -72,6 +72,20 @@ const stats = {
   subscribed: false,
   messageCount: 0,
   eventCounts: {
+    // Scanner events
+    'init-token': 0,
+    scanStatus: 0,
+    scanProgress: 0,
+    scanUpdate: 0,
+    scanRequestResponse: 0,
+    // Initial data events
+    initialTokenInfo: 0,
+    initialTransactionsData: 0,
+    initialStatsData: 0,
+    initialTopTradersData: 0,
+    initialHoldersData: 0,
+    initialHoldersChartData: 0,
+    // Real-time update events
     transactionUpdate: 0,
     priceUpdate: 0,
     primaryUpdate: 0,
@@ -83,7 +97,7 @@ const stats = {
     chartUpdate: 0,
     topTradersData: 0,
     holdersData: 0,
-    initialTokenInfo: 0,
+    // Utility events
     keepalive_ack: 0,
     pong: 0,
     error: 0,
@@ -156,6 +170,7 @@ ws.on('message', (data) => {
         logSection('✅ SUBSCRIBED TO TOKEN');
         logJSON(message, 'green');
         log('🎧 Listening for token updates...', 'cyan');
+        log('   - Scanner updates (init-token, scanStatus, scanProgress)', 'dim');
         log('   - Transaction updates', 'dim');
         log('   - Price updates', 'dim');
         log('   - Primary pool updates', 'dim');
@@ -170,6 +185,61 @@ ws.on('message', (data) => {
         startKeepalive();
         break;
 
+      // ==================== SCANNER EVENTS ====================
+      case 'init-token':
+        logSection('🎯 INIT-TOKEN (includes scanner data)');
+        log(`Token: ${message.tokenAddress?.slice(0, 8)}...`, 'cyan');
+        if (message.data?.scanData) {
+          log(`✅ Scan data included: ${Object.keys(message.data.scanData).length} fields`, 'green');
+        } else {
+          log('⏳ No scan data yet (scan may be pending)', 'yellow');
+        }
+        if (message.data?.scanStatus) {
+          log(`Scan status: ${message.data.scanStatus.status}`, 'white');
+        }
+        logJSON(message, 'cyan');
+        break;
+
+      case 'scanStatus':
+        logSection('📊 SCAN STATUS UPDATE');
+        log(`Status: ${message.status}`,
+          message.status === 'completed' ? 'green' :
+            message.status === 'scanning' ? 'yellow' :
+              message.status === 'failed' ? 'red' : 'white');
+        log(`Token: ${message.tokenAddress?.slice(0, 8)}...`, 'white');
+        log(`Message: ${message.message}`, 'white');
+        if (message.scanResults) {
+          log(`Scan results: ${Object.keys(message.scanResults).length} fields`, 'dim');
+        }
+        logJSON(message, 'cyan');
+        break;
+
+      case 'scanProgress':
+        logSection('⏳ SCAN PROGRESS');
+        log(`Module: ${message.module}`, 'yellow');
+        log(`Result Key: ${message.resultKey}`, 'white');
+        log(`Status: ${message.status}`, message.status === 'completed' ? 'green' : 'red');
+        log(`Duration: ${message.duration}ms`, 'dim');
+        logJSON(message, 'yellow');
+        break;
+
+      case 'scanUpdate':
+        logSection('🔄 SCAN UPDATE');
+        log(`Module: ${message.module}`, 'blue');
+        log(`Token: ${message.tokenAddress?.slice(0, 8)}...`, 'white');
+        logJSON(message, 'blue');
+        break;
+
+      case 'scanRequestResponse':
+        logSection('📥 SCAN REQUEST RESPONSE');
+        log(`Status: ${message.status}`,
+          message.status === 'accepted' ? 'green' :
+            message.status === 'rate_limited' ? 'red' : 'yellow');
+        log(`Message: ${message.message}`, 'white');
+        logJSON(message, 'magenta');
+        break;
+
+      // ==================== INITIAL DATA EVENTS ====================NITIAL DATA EVENTS ====================
       case 'transactionUpdate':
         logSection('💸 TRANSACTION UPDATE');
         log(`Type: ${message.data?.type || 'Unknown'}`, 'magenta');
@@ -179,6 +249,35 @@ ws.on('message', (data) => {
         logJSON(message, 'magenta');
         break;
 
+      case 'initialTransactionsData':
+        logSection('📜 INITIAL TRANSACTIONS DATA');
+        log(`Transaction Count: ${message.data?.length || 0}`, 'cyan');
+        logJSON(message, 'cyan');
+        break;
+
+      case 'initialStatsData':
+        logSection('📊 INITIAL STATS DATA');
+        logJSON(message, 'cyan');
+        break;
+
+      case 'initialTopTradersData':
+        logSection('👥 INITIAL TOP TRADERS DATA');
+        log(`Trader Count: ${message.data?.length || 0}`, 'yellow');
+        logJSON(message, 'yellow');
+        break;
+
+      case 'initialHoldersData':
+        logSection('👛 INITIAL HOLDERS DATA');
+        log(`Holder Count: ${message.data?.length || 0}`, 'blue');
+        logJSON(message, 'blue');
+        break;
+
+      case 'initialHoldersChartData':
+        logSection('📈 INITIAL HOLDERS CHART DATA');
+        logJSON(message, 'green');
+        break;
+
+      // ==================== REAL-TIME UPDATE EVENTS ====================
       case 'priceUpdate':
         logSection('💰 PRICE UPDATE');
         log(`Price: $${message.data?.price || 0}`, 'yellow');
