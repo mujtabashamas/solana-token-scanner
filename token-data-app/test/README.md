@@ -1,5 +1,72 @@
 # Token Data App Tests
 
+This folder contains all tests for the Token Data App, including WebSocket integration tests for the scanner.
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+1. **Start Docker** (for NATS messaging):
+   ```bash
+   # Start Docker Desktop first, then:
+   cd token-data-app
+   docker compose up -d nats-server-app nats-server-worker
+   ```
+
+2. **Start the server**:
+   ```bash
+   npm start
+   ```
+
+3. **Run tests** (in another terminal):
+   ```bash
+   # Full scanner E2E test (recommended for first-time)
+   npm run test:scanner:e2e
+
+   # Interactive scanner test
+   npm run test:scanner:ws
+
+   # General WebSocket test  
+   npm run test:ws
+   ```
+
+---
+
+## 🧪 Scanner WebSocket Tests
+
+### test-scanner-e2e.js (Recommended)
+
+**End-to-end test of the complete scanner flow:**
+
+```bash
+npm run test:scanner:e2e
+```
+
+Tests the full WebSocket flow:
+1. ✅ Connect to WebSocket server
+2. ✅ Subscribe to token (triggers automatic scan)
+3. ✅ Receive scan status updates
+4. ✅ Receive init-token with scan data
+5. ✅ Verify scanner modules produce results
+6. ✅ Test manual rescan request
+
+### test-scanner-websocket.js
+
+**Interactive scanner test with detailed logging:**
+
+```bash
+npm run test:scanner:ws
+```
+
+Features:
+- Real-time event logging with colors
+- Saves event samples to `test/data/scanner/`
+- Statistics summary on exit (Ctrl+C)
+
+---
+
 ## test-realtime-updates.js
 
 Tests real-time WebSocket updates for token data.
