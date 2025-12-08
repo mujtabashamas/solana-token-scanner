@@ -32,11 +32,11 @@ const scanCacheManager = require("./scan-cache-manager.service");
 const scannerMetrics = require("./scanner-metrics.service");
 
 // ============================================================================
-// SCANNER MODULES (from root /src)
+// SCANNER MODULES (from token-scanner-sdk)
 // ============================================================================
 
-const scanner = require("../../../src");
-const { fetchTokenHoldersPaginated } = require("../../../src/utils/solanatracker-api");
+const scanner = require("./token-scanner-sdk");
+const { fetchTokenHoldersPaginated } = require("./token-scanner-sdk/utils/solanatracker-api");
 
 // ============================================================================
 // CONCURRENCY CONTROL
@@ -129,7 +129,7 @@ const scanToken = async (tokenAddress, options = {}) => {
     // Try cache first (unless force rescan)
     if (useCache && !forceRescan) {
       const cached = await scanCacheManager.getScanData(tokenAddress, false);
-      
+
       if (cached.data && !cached.stale) {
         logger.info(`Cache hit for token: ${tokenAddress} (source: ${cached.source})`);
         return {
@@ -151,7 +151,7 @@ const scanToken = async (tokenAddress, options = {}) => {
 
       if (existingScan && existingScan.status === SCAN_STATUS.COMPLETED) {
         logger.info(`Token already scanned: ${tokenAddress}`);
-        
+
         // Update cache from database
         if (useCache) {
           scanCacheManager.updateCache(tokenAddress, {
@@ -166,7 +166,7 @@ const scanToken = async (tokenAddress, options = {}) => {
             similar_tokens: existingScan.similar_tokens,
           });
         }
-        
+
         return {
           status: "already_scanned",
           tokenAddress,
@@ -222,6 +222,10 @@ const performScan = async (tokenAddress, options = {}) => {
   await updateScanStatus(tokenAddress, SCAN_STATUS.SCANNING);
 
   // Emit scan started event for WebSocket broadcasting
+  logger.info(`[SCANNER-WS] 📡 Emitting scanStatusUpdate event`, {
+    tokenAddress: tokenAddress.slice(0, 8) + '...',
+    status: SCAN_STATUS.SCANNING,
+  });
   tokenScannerEvents.emit("scanStatusUpdate", {
     tokenAddress,
     status: SCAN_STATUS.SCANNING,
@@ -246,6 +250,11 @@ const performScan = async (tokenAddress, options = {}) => {
     scannerMetrics.recordScanEnd(tokenAddress, scanDuration, "success");
 
     // Emit scan completed event for WebSocket broadcasting
+    logger.info(`[SCANNER-WS] 📡 Emitting scanStatusUpdate event (COMPLETED)`, {
+      tokenAddress: tokenAddress.slice(0, 8) + '...',
+      status: SCAN_STATUS.COMPLETED,
+      duration: scanDuration,
+    });
     tokenScannerEvents.emit("scanStatusUpdate", {
       tokenAddress,
       status: SCAN_STATUS.COMPLETED,
@@ -273,6 +282,11 @@ const performScan = async (tokenAddress, options = {}) => {
     scannerMetrics.recordScanEnd(tokenAddress, scanDuration, "failed");
 
     // Emit scan failed event
+    logger.info(`[SCANNER-WS] 📡 Emitting scanStatusUpdate event (FAILED)`, {
+      tokenAddress: tokenAddress.slice(0, 8) + '...',
+      status: SCAN_STATUS.FAILED,
+      error: error.message,
+    });
     tokenScannerEvents.emit("scanStatusUpdate", {
       tokenAddress,
       status: SCAN_STATUS.FAILED,
@@ -310,7 +324,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
 
   const startTime = Date.now();
   const moduleDurations = {};
-  
+
   logger.info(`[executeScanModules] Starting scan for ${tokenAddress}`);
 
   /**
@@ -323,13 +337,20 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
       const duration = Date.now() - moduleStart;
       moduleDurations[moduleName] = duration;
       results[resultKey] = result;
-      
+
       // Record module execution metrics
       scannerMetrics.recordModuleExecution(moduleName, duration, true);
-      
+
       logger.info(`[${moduleName}] completed in ${duration}ms`);
-      
+
       // Emit progress event for real-time UI updates
+      logger.info(`[SCANNER-WS] 📡 Emitting scanModuleCompleted event`, {
+        tokenAddress: tokenAddress.slice(0, 8) + '...',
+        module: moduleName,
+        resultKey,
+        duration,
+        success: true,
+      });
       tokenScannerEvents.emit("scanModuleCompleted", {
         tokenAddress,
         module: moduleName,
@@ -337,20 +358,28 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
         duration,
         success: true,
       });
-      
+
       return result;
     } catch (error) {
       const duration = Date.now() - moduleStart;
       moduleDurations[moduleName] = duration;
-      
+
       // Record module execution metrics (failure)
       scannerMetrics.recordModuleExecution(moduleName, duration, false);
-      
+
       logger.warn(`[${moduleName}] failed in ${duration}ms: ${error.message}`);
-      
+
       results[resultKey] = { error: error.message, analyzed_at: new Date() };
-      
+
       // Emit progress event for failure
+      logger.warn(`[SCANNER-WS] 📡 Emitting scanModuleCompleted event (FAILED)`, {
+        tokenAddress: tokenAddress.slice(0, 8) + '...',
+        module: moduleName,
+        resultKey,
+        duration,
+        success: false,
+        error: error.message,
+      });
       tokenScannerEvents.emit("scanModuleCompleted", {
         tokenAddress,
         module: moduleName,
@@ -359,7 +388,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
         success: false,
         error: error.message,
       });
-      
+
       return null;
     }
   };
@@ -367,7 +396,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   // ========================================================================
   // PHASE 1: Fetch shared data (tokenInfo, holders)
   // ========================================================================
-  
+
   let tokenInfo = null;
   let holders = null;
   let devAddress = null;
@@ -378,7 +407,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
     logger.debug(`[executeScanModules] Fetching tokenInfo for ${tokenAddress}`);
     tokenInfo = await scanner.bundleChecker.fetchTokenInfo(tokenAddress);
     fetchDurations.tokenInfo = Date.now() - fetchStart;
-    
+
     if (tokenInfo?.pools?.[0]?.deployer) {
       devAddress = tokenInfo.pools[0].deployer;
     }
@@ -473,7 +502,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   modulePromises.push(
     limitConcurrency(() => runModule("kol-wallets", "kol_wallets", async () => {
       const kolList = options.kolList || [];
-      
+
       if (kolList.length === 0) {
         logger.debug(`[kol-wallets] Skipping: no KOL list provided`);
         return { wallets: [], analytics: {}, analyzed_at: new Date() };
@@ -488,7 +517,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   modulePromises.push(
     limitConcurrency(() => runModule("tracked-wallets", "tracked_wallets", async () => {
       const trackedList = options.trackedList || [];
-      
+
       if (trackedList.length === 0) {
         logger.debug(`[tracked-wallets] Skipping: no tracked list provided`);
         return { wallets: [], analytics: {}, analyzed_at: new Date() };
@@ -715,9 +744,9 @@ const isTokenInMemory = (tokenAddress) => {
  */
 const getTokenDataWithFallback = async (tokenAddress, options = {}) => {
   const { includeScanData = true, queueScanIfMissing = true } = options;
-  
+
   let scanData = null;
-  
+
   // Try to get scan data from cache
   if (includeScanData) {
     const cached = await scanCacheManager.getScanData(tokenAddress, queueScanIfMissing);
@@ -730,7 +759,7 @@ const getTokenDataWithFallback = async (tokenAddress, options = {}) => {
       };
     }
   }
-  
+
   // Try memory first (fastest, most up-to-date for token data)
   const memoryData = getTokenDataFromMemory(tokenAddress);
   if (memoryData && memoryData.initialData) {
@@ -853,13 +882,13 @@ const rescanDebounce = new Map(); // tokenAddress -> { timeout, lastTrigger, tri
 const RESCAN_CONFIG = {
   // Minimum time between re-scans for same token (ms)
   MIN_RESCAN_INTERVAL: CONFIG.SCANNER.RESCAN.MIN_INTERVAL,
-  
+
   // Debounce delay before triggering re-scan (ms)
   DEBOUNCE_DELAY: CONFIG.SCANNER.RESCAN.DEBOUNCE_DELAY,
-  
+
   // Maximum triggers to accumulate before forcing scan
   MAX_ACCUMULATED_TRIGGERS: CONFIG.SCANNER.RESCAN.MAX_ACCUMULATED_TRIGGERS,
-  
+
   // Modules to run on different trigger types
   TRIGGER_MODULES: CONFIG.SCANNER.RESCAN.TRIGGER_MODULES,
 };
@@ -873,17 +902,17 @@ const RESCAN_CONFIG = {
 const shouldTriggerRescan = (tokenAddress, triggerType) => {
   const now = Date.now();
   const debounceInfo = rescanDebounce.get(tokenAddress);
-  
+
   if (!debounceInfo) {
     return true;
   }
-  
+
   // Check minimum interval
   if (now - debounceInfo.lastScan < RESCAN_CONFIG.MIN_RESCAN_INTERVAL) {
     logger.debug(`[ReactiveScanner] Skipping re-scan for ${tokenAddress.slice(0, 8)}... - too soon (${Math.round((now - debounceInfo.lastScan) / 1000)}s ago)`);
     return false;
   }
-  
+
   return true;
 };
 
@@ -896,7 +925,7 @@ const shouldTriggerRescan = (tokenAddress, triggerType) => {
 const scheduleRescan = (tokenAddress, triggerType, options = {}) => {
   const now = Date.now();
   let debounceInfo = rescanDebounce.get(tokenAddress);
-  
+
   if (!debounceInfo) {
     debounceInfo = {
       timeout: null,
@@ -907,29 +936,29 @@ const scheduleRescan = (tokenAddress, triggerType, options = {}) => {
     };
     rescanDebounce.set(tokenAddress, debounceInfo);
   }
-  
+
   // Update trigger info
   debounceInfo.lastTrigger = now;
   debounceInfo.triggerCount++;
   debounceInfo.triggerTypes.add(triggerType);
-  
+
   // Clear existing timeout
   if (debounceInfo.timeout) {
     clearTimeout(debounceInfo.timeout);
   }
-  
+
   // Force scan if too many triggers accumulated
   if (debounceInfo.triggerCount >= RESCAN_CONFIG.MAX_ACCUMULATED_TRIGGERS) {
     logger.info(`[ReactiveScanner] Force re-scan for ${tokenAddress.slice(0, 8)}... - ${debounceInfo.triggerCount} triggers accumulated`);
     executeReactiveScan(tokenAddress, debounceInfo.triggerTypes, options);
     return;
   }
-  
+
   // Schedule debounced scan
   debounceInfo.timeout = setTimeout(() => {
     executeReactiveScan(tokenAddress, debounceInfo.triggerTypes, options);
   }, RESCAN_CONFIG.DEBOUNCE_DELAY);
-  
+
   logger.debug(`[ReactiveScanner] Scheduled re-scan for ${tokenAddress.slice(0, 8)}... in ${RESCAN_CONFIG.DEBOUNCE_DELAY}ms (triggers: ${debounceInfo.triggerCount})`);
 };
 
@@ -941,7 +970,7 @@ const scheduleRescan = (tokenAddress, triggerType, options = {}) => {
  */
 const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => {
   const debounceInfo = rescanDebounce.get(tokenAddress);
-  
+
   // Check if we should proceed
   if (!shouldTriggerRescan(tokenAddress, Array.from(triggerTypes)[0])) {
     // Reset for next batch
@@ -951,25 +980,25 @@ const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => 
     }
     return;
   }
-  
+
   // Determine which modules to run based on trigger types
   const modulesToRun = new Set();
   for (const triggerType of triggerTypes) {
     const modules = RESCAN_CONFIG.TRIGGER_MODULES[triggerType] || [];
     modules.forEach(m => modulesToRun.add(m));
   }
-  
+
   if (modulesToRun.size === 0) {
     logger.debug(`[ReactiveScanner] No modules to run for triggers: ${Array.from(triggerTypes).join(", ")}`);
     return;
   }
-  
+
   logger.info(`[ReactiveScanner] Executing re-scan for ${tokenAddress.slice(0, 8)}...`, {
     triggers: Array.from(triggerTypes),
     modules: Array.from(modulesToRun),
     triggerCount: debounceInfo?.triggerCount || 1,
   });
-  
+
   // Update debounce info
   if (debounceInfo) {
     debounceInfo.lastScan = Date.now();
@@ -977,7 +1006,7 @@ const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => 
     debounceInfo.triggerTypes.clear();
     debounceInfo.timeout = null;
   }
-  
+
   try {
     // Run partial scan with only the affected modules
     const result = await scanToken(tokenAddress, {
@@ -986,7 +1015,7 @@ const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => 
       skipIfActive: true,
       modulesToRun: Array.from(modulesToRun), // Pass modules to run (for future optimization)
     });
-    
+
     if (result.status === "success") {
       logger.info(`[ReactiveScanner] Re-scan completed for ${tokenAddress.slice(0, 8)}...`);
     } else if (result.status === "already_scanning") {
@@ -1003,49 +1032,49 @@ const executeReactiveScan = async (tokenAddress, triggerTypes, options = {}) => 
  */
 const initializeReactiveScanning = () => {
   logger.info("[ReactiveScanner] Initializing reactive scanning listeners...");
-  
+
   // Initialize the cache manager with reference to this service
   scanCacheManager.initialize({
     scanToken,
     getScanResults,
     updateScanResults,
   });
-  
+
   // Listen for holders changes
   tokenScannerEvents.on("holdersChanged", (data) => {
     const { tokenAddress, holdersCount } = data;
-    
+
     if (!tokenAddress) return;
-    
+
     // Only trigger if token is actively being watched
     if (!tokenStreamManager.activeTokens?.has(tokenAddress)) {
       return;
     }
-    
+
     logger.debug(`[ReactiveScanner] Holders changed for ${tokenAddress.slice(0, 8)}... (${holdersCount} holders)`);
     scheduleRescan(tokenAddress, "holdersChanged");
   });
-  
+
   // Listen for token updates (transactions, price changes, etc.)
   tokenScannerEvents.on("tokenUpdate", (data) => {
     const { tokenAddress, type } = data;
-    
+
     if (!tokenAddress) return;
-    
+
     // Only react to specific update types
     if (type === "transactionUpdate") {
       // Only trigger if token is actively being watched
       if (!tokenStreamManager.activeTokens?.has(tokenAddress)) {
         return;
       }
-      
+
       logger.debug(`[ReactiveScanner] Transaction update for ${tokenAddress.slice(0, 8)}...`);
       scheduleRescan(tokenAddress, "transactionUpdate");
     }
   });
-  
+
   logger.info("[ReactiveScanner] Reactive scanning initialized");
-  
+
   return {
     // Expose methods for manual control
     scheduleRescan,
@@ -1066,7 +1095,7 @@ const initializeReactiveScanning = () => {
  */
 const cleanupReactiveScanning = () => {
   logger.info("[ReactiveScanner] Cleaning up...");
-  
+
   // Clear all pending timeouts
   for (const [tokenAddress, info] of rescanDebounce.entries()) {
     if (info.timeout) {
@@ -1074,14 +1103,14 @@ const cleanupReactiveScanning = () => {
     }
   }
   rescanDebounce.clear();
-  
+
   // Remove listeners
   tokenScannerEvents.removeAllListeners("holdersChanged");
   tokenScannerEvents.removeAllListeners("tokenUpdate");
-  
+
   // Shutdown cache manager
   scanCacheManager.shutdown();
-  
+
   logger.info("[ReactiveScanner] Cleanup complete");
 };
 
