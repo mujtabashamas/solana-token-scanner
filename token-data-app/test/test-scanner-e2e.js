@@ -483,10 +483,9 @@ async function runTests() {
     
     await test('Request rescan via requestScan', async () => {
       testState.ws.send(JSON.stringify({
-        type: 'request',
-        action: 'requestScan',
+        type: 'requestScan',
         tokenAddress: CONFIG.TOKEN_ADDRESS,
-        options: { force: true },
+        forceRescan: true,
       }));
       
       // Wait for response
