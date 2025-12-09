@@ -112,8 +112,9 @@ const scanToken = async (tokenAddress, options = {}) => {
 
   try {
     // Validate token address
-    if (!validateTokenAddress(tokenAddress)) {
-      throw new Error(`Invalid token address: ${tokenAddress}`);
+    const validation = validateTokenAddress(tokenAddress);
+    if (!validation.valid) {
+      throw new Error(validation.error || `Invalid token address: ${tokenAddress}`);
     }
 
     // Check if scan is already active
