@@ -189,11 +189,17 @@ const scanToken = async (tokenAddress, options = {}) => {
     try {
       const result = await scanPromise;
       return result;
+    } catch (error) {
+      // Re-throw to be handled by outer catch
+      throw error;
     } finally {
-      // Remove from active scans when done
+      // Always remove from active scans when done (success or failure)
       activeScans.delete(tokenAddress);
     }
   } catch (error) {
+    // Ensure cleanup even if error occurs before try block
+    activeScans.delete(tokenAddress);
+    
     logger.error(`Error starting scan for token ${tokenAddress}:`, error);
 
     // Update status to failed
