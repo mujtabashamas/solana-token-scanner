@@ -242,6 +242,9 @@ const performScan = async (tokenAddress, options = {}) => {
     // Update scan record with results
     await updateScanResults(tokenAddress, scanResults);
 
+    // Update cache with scan results (critical for init-token response)
+    scanCacheManager.updateCache(tokenAddress, scanResults);
+
     // Update status to completed
     await updateScanStatus(tokenAddress, SCAN_STATUS.COMPLETED);
 
