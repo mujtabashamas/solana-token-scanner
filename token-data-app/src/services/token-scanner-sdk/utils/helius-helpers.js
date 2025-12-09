@@ -159,7 +159,9 @@ function parseFundingFromHeliusTx(tx, walletAddress) {
         fromAddress: sourceIdx !== -1 ? accountKeys[sourceIdx] : 'Unknown'
       };
     }
-  } catch (_) {}
+  } catch (err) {
+    console.debug('[helius-helpers] parseFundingFromHeliusTx error:', err.message);
+  }
   return { funded: 0, from: 'Unknown', fromAddress: 'Unknown' };
 }
 
@@ -178,7 +180,12 @@ async function heliusFreshScan(walletAddress, thresholdTimestamp) {
     return null;
   }
   let pubkey;
-  try { pubkey = new PublicKey(walletAddress); } catch (e) { return null; }
+  try {
+    pubkey = new PublicKey(walletAddress);
+  } catch (err) {
+    console.debug('[helius-helpers] Invalid wallet address:', walletAddress, err.message);
+    return null;
+  }
   
   // thresholdTimestamp is already in seconds
   const thresholdTimeSec = thresholdTimestamp;
