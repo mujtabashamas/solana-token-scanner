@@ -477,7 +477,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   // 5. Similar Tokens (uses tokenInfo internally)
   modulePromises.push(
     limitConcurrency(() => runModule("similar-tokens", "similar_tokens", async () => {
-      const similarResult = await scanner.getSimilarTokens(tokenAddress, { tokenInfo });
+      const similarResult = await scanner.getSimilarTokens(tokenAddress, tokenInfo);
       return similarResult;
     }))
   );
@@ -487,7 +487,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
     limitConcurrency(() => runModule("fresh-wallets", "fresh_wallets", async () => {
       const freshResult = await scanner.getFreshWallets(tokenAddress, {
         holders,
-        tokenInfo: tokenInfo ? { creationTimestamp: tokenInfo.pools?.[0]?.createdAt } : undefined,
+        tokenInfo,
       });
       return freshResult;
     }))
@@ -496,7 +496,7 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   // 7. Whale Wallets (uses holders)
   modulePromises.push(
     limitConcurrency(() => runModule("whale-wallets", "whale_wallets", async () => {
-      const whaleResult = await scanner.getWhaleWallets(tokenAddress, { holders });
+      const whaleResult = await scanner.getWhaleWallets(tokenAddress, undefined, { holders });
       return whaleResult;
     }))
   );

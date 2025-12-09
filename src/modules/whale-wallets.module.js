@@ -286,20 +286,10 @@ async function getWhaleWallets(tokenAddress, minPortfolioValue = WHALE_TIERS.MED
 async function classifyWhaleWallets(tokenAddress, holders, minPortfolioValue = WHALE_TIERS.MEDIUM, options = {}) {
   const rawConcurrency = options.concurrency || CONFIG.LIMITS.GLOBAL_CONCURRENCY;
   const concurrency = Math.min(rawConcurrency, CONFIG.LIMITS.GLOBAL_CONCURRENCY);
-  const pnlLimit = CONFIG.LIMITS.MAX_PNL_CALLS_PER_RUN;
-  let pnlCalls = 0;
   const whales = [];
   for (let i = 0; i < holders.length; i += concurrency) {
-    if (pnlCalls >= pnlLimit) {
-      console.log('[whale-wallets] PnL call budget reached, stopping early');
-      break;
-    }
     const batch = holders.slice(i, i + concurrency);
-    const results = await Promise.allSettled(batch.map(async h => {
-      if (pnlCalls >= pnlLimit) return null;
-      pnlCalls++;
-      return checkIfWhale(tokenAddress, h, minPortfolioValue);
-    }));
+    const results = await Promise.allSettled(batch.map(h => checkIfWhale(tokenAddress, h, minPortfolioValue)));
     for (const r of results) if (r.status === 'fulfilled' && r.value) whales.push(r.value);
   }
   whales.sort((a,b) => b.whaleInfo.portfolioValue - a.whaleInfo.portfolioValue);
