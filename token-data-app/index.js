@@ -14,6 +14,8 @@ const holdersCacheManager = require("./src/services/holders-cache-manager.servic
 const chartCacheManager = require("./src/services/chart-cache-manager.service");
 const tokenScanner = require("./src/services/token-scanner.service");
 const scannerMetrics = require("./src/services/scanner-metrics.service");
+const scanCacheManager = require("./src/services/scan-cache-manager.service");
+const periodicTokenDataService = require("./src/services/periodic-token-data.service");
 const NATS = require("./src/services/nats.service");
 const SUBJECTS = require("./src/config/subjects");
 
@@ -572,6 +574,9 @@ const startService = async () => {
       );
     });
 
+    // Store server reference for graceful shutdown
+    app.server = server;
+
     // Initialize WebSocket service
     await initializeWebSocket(server);
     console.log(`[${CONFIG.APP.NAME}] - WebSocket Server initialized on /ws`);
@@ -610,8 +615,30 @@ const gracefulShutdown = async (signal) => {
   );
 
   try {
-    // WebSocket service will handle its own cleanup
-    console.log(`[${CONFIG.APP.NAME}] - Shutdown initiated`);
+    // 1. Stop accepting new connections
+    if (app.server) {
+      console.log(`[${CONFIG.APP.NAME}] - Closing HTTP server...`);
+      await new Promise((resolve) => app.server.close(resolve));
+      console.log(`[${CONFIG.APP.NAME}] - HTTP server closed`);
+    }
+
+    // 2. Stop background services
+    console.log(`[${CONFIG.APP.NAME}] - Stopping background services...`);
+    scanCacheManager.stopBackgroundTasks();
+    periodicTokenDataService.stop();
+
+    // 3. Close NATS connections
+    console.log(`[${CONFIG.APP.NAME}] - Closing NATS connections...`);
+    await NATS.closeConnections();
+
+    // 4. Close database connection
+    console.log(`[${CONFIG.APP.NAME}] - Closing database connection...`);
+    const { AppDataSource } = require("./src/services/postgres.service");
+    if (AppDataSource.isInitialized) {
+      await AppDataSource.destroy();
+    }
+
+    console.log(`[${CONFIG.APP.NAME}] - Graceful shutdown complete`);
   } catch (error) {
     console.error(`[${CONFIG.APP.NAME}] - Error during shutdown:`, error);
   }
