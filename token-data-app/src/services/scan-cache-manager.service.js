@@ -751,6 +751,176 @@ class ScanCacheManager {
     }));
   }
   
+  // ============================================================================
+  // LIVE UPDATE METHODS (for bi-directional scanner bridge)
+  // ============================================================================
+  
+  /**
+   * Update snipers in cache from live data
+   * @param {string} tokenAddress - Token address
+   * @param {array} newSnipers - New sniper wallets
+   */
+  updateSnipers(tokenAddress, newSnipers) {
+    const entry = this.cache.get(tokenAddress);
+    if (!entry || !entry.scanData) return;
+    
+    // Ensure bundle_data structure exists
+    if (!entry.scanData.bundle_data) {
+      entry.scanData.bundle_data = { pools: [{ snipers: [], insiders: [] }] };
+    }
+    if (!entry.scanData.bundle_data.pools) {
+      entry.scanData.bundle_data.pools = [{ snipers: [], insiders: [] }];
+    }
+    if (!entry.scanData.bundle_data.pools[0]) {
+      entry.scanData.bundle_data.pools[0] = { snipers: [], insiders: [] };
+    }
+    if (!entry.scanData.bundle_data.pools[0].snipers) {
+      entry.scanData.bundle_data.pools[0].snipers = [];
+    }
+    
+    // Get existing sniper wallets as a Set for deduplication
+    const existingWallets = new Set(
+      entry.scanData.bundle_data.pools[0].snipers.map(s => s.wallet || s.address)
+    );
+    
+    // Add new snipers that aren't already present
+    for (const sniper of newSnipers) {
+      const wallet = sniper.wallet || sniper.address;
+      if (wallet && !existingWallets.has(wallet)) {
+        entry.scanData.bundle_data.pools[0].snipers.push(sniper);
+        existingWallets.add(wallet);
+      }
+    }
+    
+    entry.lastUpdate = Date.now();
+    
+    logger.debug("Snipers updated in cache", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      newCount: newSnipers.length,
+      totalCount: entry.scanData.bundle_data.pools[0].snipers.length,
+    });
+  }
+  
+  /**
+   * Update insiders in cache from live data
+   * @param {string} tokenAddress - Token address
+   * @param {array} newInsiders - New insider wallets
+   */
+  updateInsiders(tokenAddress, newInsiders) {
+    const entry = this.cache.get(tokenAddress);
+    if (!entry || !entry.scanData) return;
+    
+    // Ensure bundle_data structure exists
+    if (!entry.scanData.bundle_data) {
+      entry.scanData.bundle_data = { pools: [{ snipers: [], insiders: [] }] };
+    }
+    if (!entry.scanData.bundle_data.pools) {
+      entry.scanData.bundle_data.pools = [{ snipers: [], insiders: [] }];
+    }
+    if (!entry.scanData.bundle_data.pools[0]) {
+      entry.scanData.bundle_data.pools[0] = { snipers: [], insiders: [] };
+    }
+    if (!entry.scanData.bundle_data.pools[0].insiders) {
+      entry.scanData.bundle_data.pools[0].insiders = [];
+    }
+    
+    // Get existing insider wallets as a Set for deduplication
+    const existingWallets = new Set(
+      entry.scanData.bundle_data.pools[0].insiders.map(i => i.wallet || i.address)
+    );
+    
+    // Add new insiders that aren't already present
+    for (const insider of newInsiders) {
+      const wallet = insider.wallet || insider.address;
+      if (wallet && !existingWallets.has(wallet)) {
+        entry.scanData.bundle_data.pools[0].insiders.push(insider);
+        existingWallets.add(wallet);
+      }
+    }
+    
+    entry.lastUpdate = Date.now();
+    
+    logger.debug("Insiders updated in cache", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      newCount: newInsiders.length,
+      totalCount: entry.scanData.bundle_data.pools[0].insiders.length,
+    });
+  }
+  
+  /**
+   * Update whale wallets in cache
+   * @param {string} tokenAddress - Token address
+   * @param {array} whaleWallets - Updated whale wallet list
+   */
+  updateWhaleWallets(tokenAddress, whaleWallets) {
+    const entry = this.cache.get(tokenAddress);
+    if (!entry || !entry.scanData) return;
+    
+    if (!entry.scanData.whale_wallets) {
+      entry.scanData.whale_wallets = { wallets: [] };
+    }
+    
+    entry.scanData.whale_wallets.wallets = whaleWallets;
+    entry.lastUpdate = Date.now();
+    
+    logger.debug("Whale wallets updated in cache", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      count: whaleWallets.length,
+    });
+  }
+  
+  /**
+   * Update top holders in cache
+   * @param {string} tokenAddress - Token address
+   * @param {array} topHolders - Updated top holder list
+   */
+  updateTopHolders(tokenAddress, topHolders) {
+    const entry = this.cache.get(tokenAddress);
+    if (!entry || !entry.scanData) return;
+    
+    if (!entry.scanData.top_holder_wallets) {
+      entry.scanData.top_holder_wallets = { wallets: [] };
+    }
+    
+    entry.scanData.top_holder_wallets.wallets = topHolders;
+    entry.lastUpdate = Date.now();
+    
+    logger.debug("Top holders updated in cache", {
+      tokenAddress: tokenAddress.slice(0, 8) + "...",
+      count: topHolders.length,
+    });
+  }
+  
+  /**
+   * Add a fresh wallet to cache
+   * @param {string} tokenAddress - Token address
+   * @param {object} freshWallet - Fresh wallet data { address, walletAge }
+   */
+  addFreshWallet(tokenAddress, freshWallet) {
+    const entry = this.cache.get(tokenAddress);
+    if (!entry || !entry.scanData) return;
+    
+    if (!entry.scanData.fresh_wallets) {
+      entry.scanData.fresh_wallets = { wallets: [] };
+    }
+    
+    // Check if already exists
+    const existingWallets = new Set(
+      entry.scanData.fresh_wallets.wallets.map(w => w.address || w.wallet)
+    );
+    
+    const wallet = freshWallet.address || freshWallet.wallet;
+    if (wallet && !existingWallets.has(wallet)) {
+      entry.scanData.fresh_wallets.wallets.push(freshWallet);
+      entry.lastUpdate = Date.now();
+      
+      logger.debug("Fresh wallet added to cache", {
+        tokenAddress: tokenAddress.slice(0, 8) + "...",
+        wallet: wallet.slice(0, 8) + "...",
+      });
+    }
+  }
+
   /**
    * Shutdown the cache manager
    */

@@ -17,6 +17,7 @@ const {
   logStatsUpdate,
   logHoldersUpdate,
 } = require("../utils/update-handlers");
+const { scannerRealtimeBridge } = require("./scanner-realtime-bridge.service");
 
 // Initialize logger
 const logger = createLogger("WEBSOCKET-TOKEN-UPDATER");
@@ -333,6 +334,9 @@ class TokenScannerWebSocketUpdater {
       // Update tracking
       this.activeSubscriptions.delete(tokenAddress);
       this.updateSubscriptionStats(subscriptions, -1);
+      
+      // Clear scanner bridge index for this token
+      scannerRealtimeBridge.clearTokenIndex(tokenAddress);
 
       return true;
     } catch (error) {
@@ -361,16 +365,26 @@ class TokenScannerWebSocketUpdater {
           tokenAddress: tokenAddress.slice(0, 8) + "...",
         });
 
-        // Still broadcast the transaction
-        this.broadcastUpdate(tokenAddress, "transactionUpdate", transaction);
+        // Still broadcast the transaction (with enrichment if available)
+        const enrichedTransaction = scannerRealtimeBridge.enrichTransaction(
+          tokenAddress,
+          transaction
+        );
+        this.broadcastUpdate(tokenAddress, "transactionUpdate", enrichedTransaction);
         return;
       }
 
       // Handle and enhance transaction data
-      const enhancedTransaction = handleTransactionData(
+      let enhancedTransaction = handleTransactionData(
         tokenAddress,
         transaction,
         tokenMetadata
+      );
+
+      // Enrich with scanner data (wallet tags)
+      enhancedTransaction = scannerRealtimeBridge.enrichTransaction(
+        tokenAddress,
+        enhancedTransaction
       );
 
       // Store in cache
@@ -381,6 +395,18 @@ class TokenScannerWebSocketUpdater {
         tokenAddress,
         "transactionUpdate",
         enhancedTransaction
+      );
+
+      // Trigger bi-directional updates if this is a large trade
+      if (scannerRealtimeBridge.isLargeTrade(transaction, tokenAddress)) {
+        scannerRealtimeBridge.handleTransactionForWhaleUpdate(tokenAddress, transaction);
+      }
+
+      // Check for fresh wallet (async, debounced)
+      scannerRealtimeBridge.handleTransactionForFreshWallet(
+        tokenAddress,
+        transaction,
+        this.checkWalletAge?.bind(this)
       );
 
       this.updateStats();
@@ -462,6 +488,13 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logSnipersUpdate(tokenAddress, sniperData);
+      
+      // Update scanner bridge with new snipers
+      const snipers = Array.isArray(sniperData) ? sniperData : sniperData?.snipers || [];
+      if (snipers.length > 0) {
+        scannerRealtimeBridge.handleLiveSniperUpdate(tokenAddress, snipers);
+      }
+      
       this.broadcastUpdate(tokenAddress, "snipers", sniperData);
       this.updateStats();
     } catch (error) {
@@ -481,6 +514,13 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logInsidersUpdate(tokenAddress, insiderData);
+      
+      // Update scanner bridge with new insiders
+      const insiders = Array.isArray(insiderData) ? insiderData : insiderData?.insiders || [];
+      if (insiders.length > 0) {
+        scannerRealtimeBridge.handleLiveInsiderUpdate(tokenAddress, insiders);
+      }
+      
       this.broadcastUpdate(tokenAddress, "insiders", insiderData);
       this.updateStats();
     } catch (error) {
@@ -519,6 +559,13 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logTop10Update(tokenAddress, top10Data);
+      
+      // Update scanner bridge with top holders data
+      const holders = Array.isArray(top10Data) ? top10Data : top10Data?.holders || top10Data?.wallets || [];
+      if (holders.length > 0) {
+        scannerRealtimeBridge.handleHoldersUpdate(tokenAddress, holders);
+      }
+      
       this.broadcastUpdate(tokenAddress, "top10Update", top10Data);
       this.updateStats();
     } catch (error) {

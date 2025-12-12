@@ -16,6 +16,7 @@ const tokenScanner = require("./src/services/token-scanner.service");
 const scannerMetrics = require("./src/services/scanner-metrics.service");
 const scanCacheManager = require("./src/services/scan-cache-manager.service");
 const periodicTokenDataService = require("./src/services/periodic-token-data.service");
+const { scannerRealtimeBridge } = require("./src/services/scanner-realtime-bridge.service");
 const NATS = require("./src/services/nats.service");
 const SUBJECTS = require("./src/config/subjects");
 
@@ -476,6 +477,10 @@ const startService = async () => {
     await watchlistManager.initialize();
     console.log(`[${CONFIG.APP.NAME}] - Watchlist manager initialized`);
 
+    // Initialize scanner realtime bridge (for transaction enrichment)
+    scannerRealtimeBridge.initialize(scanCacheManager);
+    console.log(`[${CONFIG.APP.NAME}] - Scanner realtime bridge initialized`);
+
     // Subscribe to NATS watchlist subjects
     await NATS.subscribe(
       SUBJECTS.WATCHLIST.UPDATE,
@@ -626,6 +631,7 @@ const gracefulShutdown = async (signal) => {
     console.log(`[${CONFIG.APP.NAME}] - Stopping background services...`);
     scanCacheManager.stopBackgroundTasks();
     periodicTokenDataService.stop();
+    scannerRealtimeBridge.stopCleanupTask();
 
     // 3. Close NATS connections
     console.log(`[${CONFIG.APP.NAME}] - Closing NATS connections...`);
