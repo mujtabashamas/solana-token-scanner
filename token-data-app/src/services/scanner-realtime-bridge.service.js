@@ -675,11 +675,10 @@ class ScannerRealtimeBridgeService {
     const wasWhale = !!(existing.flags & WalletFlags.WHALE);
     const isNowWhale = holdingPct >= BRIDGE_CONFIG.whaleThresholdPct;
     
-    if (wasWhale !== isNowWhale) {
-      // Status changed - update index
-      const newFlags = isNowWhale
-        ? existing.flags | WalletFlags.WHALE
-        : existing.flags & ~WalletFlags.WHALE;
+    // Only PROMOTE to whale - never demote (flags are permanent once set)
+    if (!wasWhale && isNowWhale) {
+      // Promote to whale
+      const newFlags = existing.flags | WalletFlags.WHALE;
       
       tokenIndex.set(wallet, {
         flags: newFlags,
@@ -691,28 +690,30 @@ class ScannerRealtimeBridgeService {
         lastAccess: Date.now(),
       });
       
-      if (isNowWhale) {
-        this.stats.whalePromotions++;
-        logger.info("Wallet promoted to whale", {
-          tokenAddress: tokenAddress.slice(0, 8) + "...",
-          wallet: wallet.slice(0, 8) + "...",
-          holdingPct: holdingPct.toFixed(2) + "%",
-        });
-      } else {
-        this.stats.whaleDemotions++;
-        logger.info("Wallet demoted from whale", {
-          tokenAddress: tokenAddress.slice(0, 8) + "...",
-          wallet: wallet.slice(0, 8) + "...",
-          holdingPct: holdingPct.toFixed(2) + "%",
-        });
-      }
+      this.stats.whalePromotions++;
+      logger.info("Wallet promoted to whale (permanent)", {
+        tokenAddress: tokenAddress.slice(0, 8) + "...",
+        wallet: wallet.slice(0, 8) + "...",
+        holdingPct: holdingPct.toFixed(2) + "%",
+      });
       
       // Emit event for frontend notification
       tokenScannerEvents.emit("whaleStatusChange", {
         tokenAddress,
         wallet,
-        isWhale: isNowWhale,
+        isWhale: true,
         holdingPct,
+      });
+    } else if (wasWhale) {
+      // Already a whale - just update metadata (balance/pct may have changed)
+      tokenIndex.set(wallet, {
+        flags: existing.flags, // Keep all existing flags
+        metadata: {
+          ...existing.metadata,
+          whaleBalance: newHolding,
+          whalePct: holdingPct,
+        },
+        lastAccess: Date.now(),
       });
     }
   }
@@ -736,7 +737,7 @@ class ScannerRealtimeBridgeService {
     
     const TOP_N = BRIDGE_CONFIG.topHoldersCount;
     
-    // Clear old TOP_HOLDER flags
+    // Clear old TOP_HOLDER flags (top holders are recalculated dynamically)
     for (const [wallet, data] of tokenIndex) {
       if (data.flags & WalletFlags.TOP_HOLDER) {
         tokenIndex.set(wallet, {

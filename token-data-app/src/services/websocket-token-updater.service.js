@@ -387,6 +387,15 @@ class TokenScannerWebSocketUpdater {
         enhancedTransaction
       );
 
+      // Check if this is a large trade and mark it
+      const isLargeTrade = scannerRealtimeBridge.isLargeTrade(transaction, tokenAddress);
+      if (isLargeTrade) {
+        enhancedTransaction.isLargeTrade = true;
+        
+        // Trigger whale status update for large trades
+        scannerRealtimeBridge.handleTransactionForWhaleUpdate(tokenAddress, transaction);
+      }
+
       // Store in cache
       storeTransactionInCache(tokenMetadata, enhancedTransaction, tokenAddress);
 
@@ -396,11 +405,6 @@ class TokenScannerWebSocketUpdater {
         "transactionUpdate",
         enhancedTransaction
       );
-
-      // Trigger bi-directional updates if this is a large trade
-      if (scannerRealtimeBridge.isLargeTrade(transaction, tokenAddress)) {
-        scannerRealtimeBridge.handleTransactionForWhaleUpdate(tokenAddress, transaction);
-      }
 
       // Check for fresh wallet (async, debounced)
       scannerRealtimeBridge.handleTransactionForFreshWallet(
