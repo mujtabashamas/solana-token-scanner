@@ -33,3 +33,7 @@ coverage/
 # Build outputs
 dist/
 build/
+
+# Test output files
+test/output/
+token-data-app/test/output/
