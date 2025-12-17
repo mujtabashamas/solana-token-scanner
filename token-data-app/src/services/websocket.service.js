@@ -13,6 +13,7 @@ const periodicTokenDataService = require("./periodic-token-data.service");
 const { getAggregatedHolders } = require("./holders.service");
 const watchlistManager = require("./watchlist-manager.service");
 const tokenScanner = require("./token-scanner.service");
+const { scannerRealtimeBridge } = require("./scanner-realtime-bridge.service");
 
 // Initialize Solana Tracker client
 const client = new Client({
@@ -234,6 +235,11 @@ const handleClientMessage = async (clientId, msg) => {
 
       case "requestScan":
         await handleRequestScanMessage(clientId, parsedMessage);
+        break;
+
+      case "mockTransaction":
+        // Handle mock transaction for testing - enrich and broadcast
+        await handleMockTransactionMessage(clientId, parsedMessage);
         break;
 
       default:
@@ -770,6 +776,66 @@ const handleRequestScanMessage = async (clientId, message) => {
       JSON.stringify({
         type: "error",
         message: "Scan request failed",
+      })
+    );
+  }
+};
+
+/**
+ * Handle mock transaction message (for testing enrichment)
+ * @param {string} clientId - Client identifier
+ * @param {Object} message - Parsed message with tokenAddress and transaction data
+ */
+const handleMockTransactionMessage = async (clientId, message) => {
+  const { tokenAddress, data } = message;
+  const client = clients.get(clientId);
+
+  if (!tokenAddress || !data || !client) {
+    client?.ws.send(
+      JSON.stringify({
+        type: "error",
+        message: "Missing tokenAddress or data for mock transaction",
+      })
+    );
+    return;
+  }
+
+  try {
+    console.log(
+      `[TOKEN-SCANNER-WS] Mock transaction from ${clientId} for ${tokenAddress.slice(0, 8)}... wallet: ${data.wallet?.slice(0, 12)}...`
+    );
+
+    // Enrich the transaction through the bridge service
+    const enrichedTx = scannerRealtimeBridge.enrichTransaction(tokenAddress, data);
+    
+    console.log(
+      `[TOKEN-SCANNER-WS] Enriched mock tx: wallet=${data.wallet?.slice(0, 12)}... tags=${JSON.stringify(enrichedTx.walletTags || {})}`
+    );
+
+    // Broadcast to all clients watching this token
+    broadcastTransactionUpdate(tokenAddress, enrichedTx);
+    console.log(`[TOKEN-SCANNER-WS] Broadcasted mock transaction to clients`);
+
+    // Also send confirmation back to the sender
+    client.ws.send(
+      JSON.stringify({
+        type: "mockTransactionAck",
+        tokenAddress,
+        wallet: data.wallet,
+        enriched: !!enrichedTx.walletTags && Object.values(enrichedTx.walletTags).some(v => v === true),
+        timestamp: Date.now(),
+      })
+    );
+
+  } catch (error) {
+    console.error(
+      `[TOKEN-SCANNER-WS] Error processing mock transaction from ${clientId}:`,
+      error
+    );
+    client.ws.send(
+      JSON.stringify({
+        type: "error",
+        message: "Failed to process mock transaction",
       })
     );
   }
