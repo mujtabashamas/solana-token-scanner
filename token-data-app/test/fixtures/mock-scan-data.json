@@ -1,0 +1,167 @@
+{
+  "tokenAddress": "MockToken111111111111111111111111111111111",
+  "tokenInfo": {
+    "name": "Mock Token",
+    "symbol": "MOCK",
+    "decimals": 9,
+    "supply": 1000000000
+  },
+  "bundle_data": {
+    "pools": [
+      {
+        "poolAddress": "MockPool1111111111111111111111111111111111",
+        "snipers": [
+          {
+            "wallet": "SniperWallet1111111111111111111111111111111",
+            "delayMs": 50,
+            "amount": 5000000,
+            "holdingPct": 2.5,
+            "txSignature": "SniperTx111111111111111111111111111111111111"
+          },
+          {
+            "wallet": "SniperWallet2222222222222222222222222222222",
+            "delayMs": 120,
+            "amount": 3000000,
+            "holdingPct": 1.5,
+            "txSignature": "SniperTx222222222222222222222222222222222222"
+          },
+          {
+            "wallet": "SniperWallet3333333333333333333333333333333",
+            "delayMs": 200,
+            "amount": 2000000,
+            "holdingPct": 1.0,
+            "txSignature": "SniperTx333333333333333333333333333333333333"
+          }
+        ],
+        "insiders": [
+          {
+            "wallet": "InsiderWallet111111111111111111111111111111",
+            "holdingPct": 8.0,
+            "amount": 16000000,
+            "bundleId": "bundle_001"
+          },
+          {
+            "wallet": "InsiderWallet222222222222222222222222222222",
+            "holdingPct": 5.5,
+            "amount": 11000000,
+            "bundleId": "bundle_001"
+          }
+        ]
+      }
+    ]
+  },
+  "whale_wallets": {
+    "wallets": [
+      {
+        "address": "WhaleWallet11111111111111111111111111111111",
+        "balance": 50000000,
+        "percentage": 5.0
+      },
+      {
+        "address": "WhaleWallet22222222222222222222222222222222",
+        "balance": 35000000,
+        "percentage": 3.5
+      },
+      {
+        "address": "WhaleWallet33333333333333333333333333333333",
+        "balance": 25000000,
+        "percentage": 2.5
+      }
+    ]
+  },
+  "fresh_wallets": {
+    "wallets": [
+      {
+        "address": "FreshWallet11111111111111111111111111111111",
+        "walletAge": 2,
+        "tokenAge": 1
+      },
+      {
+        "address": "FreshWallet22222222222222222222222222222222",
+        "walletAge": 5,
+        "tokenAge": 3
+      }
+    ]
+  },
+  "kol_wallets": {
+    "wallets": [
+      {
+        "address": "KolWallet111111111111111111111111111111111",
+        "name": "CryptoKing",
+        "followers": 150000,
+        "platform": "twitter"
+      },
+      {
+        "address": "KolWallet222222222222222222222222222222222",
+        "name": "SolanaGuru",
+        "followers": 85000,
+        "platform": "youtube"
+      }
+    ]
+  },
+  "top_holder_wallets": {
+    "wallets": [
+      {
+        "address": "TopHolder1111111111111111111111111111111111",
+        "balance": 100000000,
+        "percentage": 10.0
+      },
+      {
+        "address": "WhaleWallet11111111111111111111111111111111",
+        "balance": 50000000,
+        "percentage": 5.0
+      },
+      {
+        "address": "InsiderWallet111111111111111111111111111111",
+        "balance": 16000000,
+        "percentage": 1.6
+      },
+      {
+        "address": "SniperWallet1111111111111111111111111111111",
+        "balance": 5000000,
+        "percentage": 0.5
+      }
+    ]
+  },
+  "tracked_wallets": {
+    "wallets": [
+      {
+        "address": "TrackedWallet11111111111111111111111111111",
+        "label": "My Main Trading Wallet"
+      },
+      {
+        "address": "TrackedWallet22222222222222222222222222222",
+        "label": "Whale Watcher Target"
+      }
+    ]
+  },
+  "dev_history": {
+    "devWallet": "DevWallet1111111111111111111111111111111111",
+    "previousTokens": [
+      {
+        "token": "PrevToken111111111111111111111111111111111",
+        "name": "Previous Project",
+        "rugged": false
+      }
+    ]
+  },
+  "early_buyers": {
+    "wallets": [
+      {
+        "address": "EarlyBuyer111111111111111111111111111111111",
+        "blockNumber": 3,
+        "delayMs": 150
+      },
+      {
+        "address": "SniperWallet1111111111111111111111111111111",
+        "blockNumber": 1,
+        "delayMs": 50
+      },
+      {
+        "address": "EarlyBuyer222222222222222222222222222222222",
+        "blockNumber": 5,
+        "delayMs": 300
+      }
+    ]
+  }
+}

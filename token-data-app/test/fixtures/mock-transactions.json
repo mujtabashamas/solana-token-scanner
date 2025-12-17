@@ -1,0 +1,226 @@
+{
+  "description": "Mock WebSocket transactions for testing scanner realtime bridge enrichment",
+  "tokenAddress": "MockToken111111111111111111111111111111111",
+  "transactions": [
+    {
+      "id": 1,
+      "description": "Sniper wallet buying more",
+      "wallet": "SniperWallet1111111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 1000000,
+      "solAmount": 5.2,
+      "priceUsd": 0.00052,
+      "signature": "TxSig0001111111111111111111111111111111111111",
+      "timestamp": 1702800000000
+    },
+    {
+      "id": 2,
+      "description": "Whale selling tokens",
+      "wallet": "WhaleWallet11111111111111111111111111111111",
+      "type": "sell",
+      "tokenAmount": 5000000,
+      "solAmount": 25.0,
+      "priceUsd": 0.00050,
+      "signature": "TxSig0002222222222222222222222222222222222222",
+      "timestamp": 1702800060000
+    },
+    {
+      "id": 3,
+      "description": "KOL wallet buying",
+      "wallet": "KolWallet111111111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 2000000,
+      "solAmount": 10.5,
+      "priceUsd": 0.000525,
+      "signature": "TxSig0003333333333333333333333333333333333333",
+      "timestamp": 1702800120000
+    },
+    {
+      "id": 4,
+      "description": "Insider wallet selling",
+      "wallet": "InsiderWallet111111111111111111111111111111",
+      "type": "sell",
+      "tokenAmount": 8000000,
+      "solAmount": 40.0,
+      "priceUsd": 0.00050,
+      "signature": "TxSig0004444444444444444444444444444444444444",
+      "timestamp": 1702800180000
+    },
+    {
+      "id": 5,
+      "description": "Fresh wallet buying",
+      "wallet": "FreshWallet11111111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 500000,
+      "solAmount": 2.5,
+      "priceUsd": 0.00050,
+      "signature": "TxSig0005555555555555555555555555555555555555",
+      "timestamp": 1702800240000
+    },
+    {
+      "id": 6,
+      "description": "Dev wallet selling (potential rug signal)",
+      "wallet": "DevWallet1111111111111111111111111111111111",
+      "type": "sell",
+      "tokenAmount": 10000000,
+      "solAmount": 48.0,
+      "priceUsd": 0.00048,
+      "signature": "TxSig0006666666666666666666666666666666666666",
+      "timestamp": 1702800300000
+    },
+    {
+      "id": 7,
+      "description": "Tracked wallet activity",
+      "wallet": "TrackedWallet11111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 750000,
+      "solAmount": 3.6,
+      "priceUsd": 0.00048,
+      "signature": "TxSig0007777777777777777777777777777777777777",
+      "timestamp": 1702800360000
+    },
+    {
+      "id": 8,
+      "description": "Top holder accumulating",
+      "wallet": "TopHolder1111111111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 3000000,
+      "solAmount": 14.1,
+      "priceUsd": 0.00047,
+      "signature": "TxSig0008888888888888888888888888888888888888",
+      "timestamp": 1702800420000
+    },
+    {
+      "id": 9,
+      "description": "Early buyer taking profits",
+      "wallet": "EarlyBuyer111111111111111111111111111111111",
+      "type": "sell",
+      "tokenAmount": 1500000,
+      "solAmount": 7.0,
+      "priceUsd": 0.000467,
+      "signature": "TxSig0009999999999999999999999999999999999999",
+      "timestamp": 1702800480000
+    },
+    {
+      "id": 10,
+      "description": "Unknown new wallet buying",
+      "wallet": "NewWallet1111111111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 250000,
+      "solAmount": 1.2,
+      "priceUsd": 0.00048,
+      "signature": "TxSig0010101010101010101010101010101010101010",
+      "timestamp": 1702800540000
+    },
+    {
+      "id": 11,
+      "description": "Second sniper selling",
+      "wallet": "SniperWallet2222222222222222222222222222222",
+      "type": "sell",
+      "tokenAmount": 1500000,
+      "solAmount": 7.2,
+      "priceUsd": 0.00048,
+      "signature": "TxSig0011111111111111111111111111111111111111",
+      "timestamp": 1702800600000
+    },
+    {
+      "id": 12,
+      "description": "Second whale buying",
+      "wallet": "WhaleWallet22222222222222222222222222222222",
+      "type": "buy",
+      "tokenAmount": 4000000,
+      "solAmount": 19.2,
+      "priceUsd": 0.00048,
+      "signature": "TxSig0012121212121212121212121212121212121212",
+      "timestamp": 1702800660000
+    },
+    {
+      "id": 13,
+      "description": "Sniper+TopHolder+EarlyBuyer combo wallet",
+      "wallet": "SniperWallet1111111111111111111111111111111",
+      "type": "sell",
+      "tokenAmount": 2000000,
+      "solAmount": 9.4,
+      "priceUsd": 0.00047,
+      "signature": "TxSig0013131313131313131313131313131313131313",
+      "timestamp": 1702800720000
+    },
+    {
+      "id": 14,
+      "description": "Another unknown wallet",
+      "wallet": "RandomWallet11111111111111111111111111111111",
+      "type": "buy",
+      "tokenAmount": 100000,
+      "solAmount": 0.47,
+      "priceUsd": 0.00047,
+      "signature": "TxSig0014141414141414141414141414141414141414",
+      "timestamp": 1702800780000
+    },
+    {
+      "id": 15,
+      "description": "Second KOL buying",
+      "wallet": "KolWallet222222222222222222222222222222222",
+      "type": "buy",
+      "tokenAmount": 1500000,
+      "solAmount": 7.05,
+      "priceUsd": 0.00047,
+      "signature": "TxSig0015151515151515151515151515151515151515",
+      "timestamp": 1702800840000
+    },
+    {
+      "id": 16,
+      "description": "Whale+TopHolder combo selling",
+      "wallet": "WhaleWallet11111111111111111111111111111111",
+      "type": "sell",
+      "tokenAmount": 10000000,
+      "solAmount": 46.0,
+      "priceUsd": 0.00046,
+      "signature": "TxSig0016161616161616161616161616161616161616",
+      "timestamp": 1702800900000
+    },
+    {
+      "id": 17,
+      "description": "Second insider selling",
+      "wallet": "InsiderWallet222222222222222222222222222222",
+      "type": "sell",
+      "tokenAmount": 5500000,
+      "solAmount": 25.0,
+      "priceUsd": 0.000455,
+      "signature": "TxSig0017171717171717171717171717171717171717",
+      "timestamp": 1702800960000
+    },
+    {
+      "id": 18,
+      "description": "Third sniper selling all",
+      "wallet": "SniperWallet3333333333333333333333333333333",
+      "type": "sell",
+      "tokenAmount": 2000000,
+      "solAmount": 9.0,
+      "priceUsd": 0.00045,
+      "signature": "TxSig0018181818181818181818181818181818181818",
+      "timestamp": 1702801020000
+    },
+    {
+      "id": 19,
+      "description": "Second fresh wallet buying",
+      "wallet": "FreshWallet22222222222222222222222222222222",
+      "type": "buy",
+      "tokenAmount": 300000,
+      "solAmount": 1.35,
+      "priceUsd": 0.00045,
+      "signature": "TxSig0019191919191919191919191919191919191919",
+      "timestamp": 1702801080000
+    },
+    {
+      "id": 20,
+      "description": "Second tracked wallet selling",
+      "wallet": "TrackedWallet22222222222222222222222222222",
+      "type": "sell",
+      "tokenAmount": 500000,
+      "solAmount": 2.25,
+      "priceUsd": 0.00045,
+      "signature": "TxSig0020202020202020202020202020202020202020",
+      "timestamp": 1702801140000
+    }
+  ]
+}
