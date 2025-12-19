@@ -72,20 +72,7 @@ const stats = {
   subscribed: false,
   messageCount: 0,
   eventCounts: {
-    // Scanner events (primary focus of this test)
-    'init-token': 0,
     scanStatus: 0,
-    scanProgress: 0,
-    scanUpdate: 0,
-    scanRequestResponse: 0,
-    // Initial data events
-    initialTokenInfo: 0,
-    initialTransactionsData: 0,
-    initialStatsData: 0,
-    initialTopTradersData: 0,
-    initialHoldersData: 0,
-    initialHoldersChartData: 0,
-    // Real-time update events
     transactionUpdate: 0,
     priceUpdate: 0,
     primaryUpdate: 0,
@@ -97,7 +84,7 @@ const stats = {
     chartUpdate: 0,
     topTradersData: 0,
     holdersData: 0,
-    // Utility events
+    initialTokenInfo: 0,
     keepalive_ack: 0,
     pong: 0,
     error: 0,
@@ -167,10 +154,7 @@ ws.on('message', (data) => {
         logSection('✅ SUBSCRIBED TO TOKEN');
         logJSON(message, 'green');
         log('🎧 Listening for token updates and scan status...', 'cyan');
-        log('   - init-token (includes scanData)', 'dim');
         log('   - Scan status updates', 'dim');
-        log('   - Scan progress updates', 'dim');
-        log('   - Scan module updates', 'dim');
         log('   - Transaction updates', 'dim');
         log('   - Price updates', 'dim');
         log('   - Primary pool updates', 'dim');
@@ -178,30 +162,6 @@ ws.on('message', (data) => {
 
         // Start sending keepalive every 60 seconds
         startKeepalive();
-        break;
-
-      // ==================== SCANNER EVENTS ====================
-      case 'init-token':
-        stats.eventCounts['init-token']++;
-        logSection('🎯 INIT-TOKEN (Primary scanner data delivery)');
-        log(`Token: ${message.tokenAddress?.slice(0, 8)}...`, 'cyan');
-        
-        if (message.data?.scanData) {
-          log(`✅ Scan data included!`, 'green');
-          const scanFields = Object.keys(message.data.scanData).filter(k => message.data.scanData[k] !== null);
-          log(`   Non-null fields: ${scanFields.join(', ')}`, 'dim');
-        } else {
-          log('⏳ No scan data yet (scan may be pending)', 'yellow');
-        }
-        
-        if (message.data?.scanStatus) {
-          log(`Scan status: ${message.data.scanStatus.status}`, 
-            message.data.scanStatus.status === 'completed' ? 'green' : 'yellow');
-          log(`   Source: ${message.data.scanStatus.source || 'N/A'}`, 'dim');
-          log(`   Scan count: ${message.data.scanStatus.scanCount || 0}`, 'dim');
-        }
-        
-        logJSON(message, 'cyan');
         break;
 
       case 'scanStatus':
@@ -233,32 +193,6 @@ ws.on('message', (data) => {
           log(`❌ Scan failed: ${message.error || message.message}`, 'red');
         }
 
-        logJSON(message, 'cyan');
-        break;
-
-      case 'scanProgress':
-        stats.eventCounts.scanProgress++;
-        logSection('⏳ SCAN PROGRESS');
-        log(`Module: ${message.module || 'Unknown'}`, 'yellow');
-        log(`Progress: ${message.progress || 0}%`, 'white');
-        log(`Status: ${message.status || 'running'}`, 'white');
-        logJSON(message, 'yellow');
-        break;
-
-      case 'scanUpdate':
-        stats.eventCounts.scanUpdate++;
-        logSection('🔄 SCAN UPDATE');
-        log(`Module: ${message.module || 'Unknown'}`, 'cyan');
-        log(`Data available: ${message.data ? 'Yes' : 'No'}`, 'white');
-        logJSON(message, 'cyan');
-        break;
-
-      case 'scanRequestResponse':
-        stats.eventCounts.scanRequestResponse++;
-        logSection('📥 SCAN REQUEST RESPONSE');
-        log(`Status: ${message.status || 'unknown'}`, 
-          message.status === 'accepted' ? 'green' : 'yellow');
-        log(`Message: ${message.message || ''}`, 'white');
         logJSON(message, 'cyan');
         break;
 
@@ -340,41 +274,6 @@ ws.on('message', (data) => {
         logSection('ℹ️  INITIAL TOKEN INFO');
         log('Received cached token data', 'cyan');
         logJSON(message, 'cyan');
-        break;
-
-      case 'initialTransactionsData':
-        stats.eventCounts.initialTransactionsData++;
-        logSection('📜 INITIAL TRANSACTIONS DATA');
-        log(`Transaction Count: ${Array.isArray(message.data) ? message.data.length : 0}`, 'magenta');
-        logJSON(message, 'magenta');
-        break;
-
-      case 'initialStatsData':
-        stats.eventCounts.initialStatsData++;
-        logSection('📊 INITIAL STATS DATA');
-        log('Received initial stats data', 'cyan');
-        logJSON(message, 'cyan');
-        break;
-
-      case 'initialTopTradersData':
-        stats.eventCounts.initialTopTradersData++;
-        logSection('👥 INITIAL TOP TRADERS DATA');
-        log(`Trader Count: ${Array.isArray(message.data) ? message.data.length : 0}`, 'yellow');
-        logJSON(message, 'yellow');
-        break;
-
-      case 'initialHoldersData':
-        stats.eventCounts.initialHoldersData++;
-        logSection('👛 INITIAL HOLDERS DATA');
-        log(`Holder Count: ${Array.isArray(message.data) ? message.data.length : 0}`, 'blue');
-        logJSON(message, 'blue');
-        break;
-
-      case 'initialHoldersChartData':
-        stats.eventCounts.initialHoldersChartData++;
-        logSection('📈 INITIAL HOLDERS CHART DATA');
-        log(`Chart Points: ${Array.isArray(message.data) ? message.data.length : 0}`, 'green');
-        logJSON(message, 'green');
         break;
 
       case 'keepalive_ack':

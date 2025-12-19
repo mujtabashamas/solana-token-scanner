@@ -13,9 +13,7 @@ const watchlistManager = require("./src/services/watchlist-manager.service");
 const holdersCacheManager = require("./src/services/holders-cache-manager.service");
 const chartCacheManager = require("./src/services/chart-cache-manager.service");
 const tokenScanner = require("./src/services/token-scanner.service");
-const scannerMetrics = require("./src/services/scanner-metrics.service");
 const scanCacheManager = require("./src/services/scan-cache-manager.service");
-const periodicTokenDataService = require("./src/services/periodic-token-data.service");
 const { scannerRealtimeBridge } = require("./src/services/scanner-realtime-bridge.service");
 const NATS = require("./src/services/nats.service");
 const SUBJECTS = require("./src/config/subjects");
@@ -28,17 +26,11 @@ app.use(express.json());
 
 // Health check endpoint
 app.get("/health", (req, res) => {
-  const scannerHealth = scannerMetrics.getHealthCheck();
   res.json({
     status: "healthy",
     service: "Token Scanner Service",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    scanner: {
-      status: scannerHealth.status,
-      activeScans: scannerHealth.activeScans,
-      cacheHitRate: scannerHealth.cacheHitRate,
-    },
   });
 });
 
@@ -350,44 +342,6 @@ app.get("/api/scanner/active", async (req, res) => {
   }
 });
 
-// Scanner metrics endpoint
-app.get("/api/scanner/metrics", (req, res) => {
-  try {
-    const metrics = scannerMetrics.getMetrics();
-    res.json({
-      status: true,
-      data: metrics,
-    });
-  } catch (error) {
-    console.error("[API] Error getting scanner metrics:", error);
-    res.status(500).json({
-      status: false,
-      message: "Failed to get scanner metrics",
-      error: error.message,
-    });
-  }
-});
-
-// Scanner health endpoint
-app.get("/api/scanner/health", (req, res) => {
-  try {
-    const health = scannerMetrics.getHealthCheck();
-    const statusCode = health.status === "healthy" ? 200 : 
-                       health.status === "degraded" ? 200 : 503;
-    res.status(statusCode).json({
-      status: health.status === "healthy" || health.status === "degraded",
-      data: health,
-    });
-  } catch (error) {
-    console.error("[API] Error getting scanner health:", error);
-    res.status(500).json({
-      status: false,
-      message: "Failed to get scanner health",
-      error: error.message,
-    });
-  }
-});
-
 // Token info endpoint (for chart component to get pools)
 app.get("/api/token/:tokenAddress/info", async (req, res) => {
   try {
@@ -477,7 +431,7 @@ const startService = async () => {
     await watchlistManager.initialize();
     console.log(`[${CONFIG.APP.NAME}] - Watchlist manager initialized`);
 
-    // Initialize scanner realtime bridge (for transaction enrichment)
+    // Initialize scanner bridge (for transaction enrichment)
     scannerRealtimeBridge.initialize(scanCacheManager);
     console.log(`[${CONFIG.APP.NAME}] - Scanner realtime bridge initialized`);
 
@@ -573,18 +527,18 @@ const startService = async () => {
     // Start server directly with Express
     const server = app.listen(CONFIG.PORT || 3000, () => {
       console.log(
-        `[${CONFIG.APP.NAME}] - Express Server listening on port ${
-          CONFIG.PORT || 3000
+        `[${CONFIG.APP.NAME}] - Express Server listening on port ${CONFIG.PORT || 3000
         }`
       );
     });
 
-    // Store server reference for graceful shutdown
-    app.server = server;
-
     // Initialize WebSocket service
     await initializeWebSocket(server);
     console.log(`[${CONFIG.APP.NAME}] - WebSocket Server initialized on /ws`);
+
+    // Initialize reactive scanning (auto-scan on data changes)
+    tokenScanner.initializeReactiveScanning();
+    console.log(`[${CONFIG.APP.NAME}] - Reactive scanning initialized`);
 
     console.log(`[${CONFIG.APP.NAME}] - App Service Running`);
   } catch (error) {
@@ -620,31 +574,16 @@ const gracefulShutdown = async (signal) => {
   );
 
   try {
-    // 1. Stop accepting new connections
-    if (app.server) {
-      console.log(`[${CONFIG.APP.NAME}] - Closing HTTP server...`);
-      await new Promise((resolve) => app.server.close(resolve));
-      console.log(`[${CONFIG.APP.NAME}] - HTTP server closed`);
-    }
-
-    // 2. Stop background services
-    console.log(`[${CONFIG.APP.NAME}] - Stopping background services...`);
-    scanCacheManager.stopBackgroundTasks();
-    periodicTokenDataService.stop();
+    // Cleanup reactive scanning
+    tokenScanner.cleanupReactiveScanning();
+    console.log(`[${CONFIG.APP.NAME}] - Reactive scanning cleaned up`);
+    
+    // Cleanup scanner bridge
     scannerRealtimeBridge.stopCleanupTask();
-
-    // 3. Close NATS connections
-    console.log(`[${CONFIG.APP.NAME}] - Closing NATS connections...`);
-    await NATS.closeConnections();
-
-    // 4. Close database connection
-    console.log(`[${CONFIG.APP.NAME}] - Closing database connection...`);
-    const { AppDataSource } = require("./src/services/postgres.service");
-    if (AppDataSource.isInitialized) {
-      await AppDataSource.destroy();
-    }
-
-    console.log(`[${CONFIG.APP.NAME}] - Graceful shutdown complete`);
+    console.log(`[${CONFIG.APP.NAME}] - Scanner bridge cleaned up`);
+    
+    // WebSocket service will handle its own cleanup
+    console.log(`[${CONFIG.APP.NAME}] - Shutdown initiated`);
   } catch (error) {
     console.error(`[${CONFIG.APP.NAME}] - Error during shutdown:`, error);
   }

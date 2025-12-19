@@ -111,6 +111,46 @@ class TokenScannerEvents extends EventEmitter {
   }
 
   /**
+   * Emit token alert event
+   * @param {Object} data - Alert data { tokenAddress, alertType, severity, data }
+   */
+  emitTokenAlert(data) {
+    this.emit("tokenAlert", data);
+  }
+
+  /**
+   * Emit migration event (token graduated from bonding curve)
+   * @param {Object} data - Migration data { tokenAddress, previousMarket, newMarket }
+   */
+  emitMigration(data) {
+    this.emit("migration", data);
+  }
+
+  /**
+   * Emit liquidity alert event
+   * @param {Object} data - Liquidity alert data { tokenAddress, liquidity, severity }
+   */
+  emitLiquidityAlert(data) {
+    this.emit("liquidityAlert", data);
+  }
+
+  /**
+   * Emit risk alert event
+   * @param {Object} data - Risk alert data { tokenAddress, riskType, severity }
+   */
+  emitRiskAlert(data) {
+    this.emit("riskAlert", data);
+  }
+
+  /**
+   * Emit whale activity event
+   * @param {Object} data - Whale activity data { tokenAddress, type, amount, wallet }
+   */
+  emitWhaleActivity(data) {
+    this.emit("whaleActivity", data);
+  }
+
+  /**
    * Get event statistics
    * @returns {Object} Current statistics
    */
@@ -124,6 +164,11 @@ class TokenScannerEvents extends EventEmitter {
         watchlistPriceUpdate: this.listenerCount("watchlistPriceUpdate"),
         solPrice: this.listenerCount("solPrice"),
         holdersChanged: this.listenerCount("holdersChanged"),
+        tokenAlert: this.listenerCount("tokenAlert"),
+        migration: this.listenerCount("migration"),
+        liquidityAlert: this.listenerCount("liquidityAlert"),
+        riskAlert: this.listenerCount("riskAlert"),
+        whaleActivity: this.listenerCount("whaleActivity"),
         error: this.listenerCount("error"),
       },
     };

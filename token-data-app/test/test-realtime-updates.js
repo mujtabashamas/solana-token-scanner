@@ -226,10 +226,8 @@ ws.on("message", (data) => {
     if (messageType === "transactionUpdate") {
       const tx = message.data;
       console.log(
-        `   ${colors.dim}${tx.type?.toUpperCase()} | ${
-          tx.amount
-        } tokens | $${tx.priceUsd?.toFixed(6)} | ${tx.wallet?.slice(0, 8)}...${
-          colors.reset
+        `   ${colors.dim}${tx.type?.toUpperCase()} | ${tx.amount
+        } tokens | $${tx.priceUsd?.toFixed(6)} | ${tx.wallet?.slice(0, 8)}...${colors.reset
         }`
       );
     } else if (messageType === "primaryUpdate") {
@@ -257,8 +255,7 @@ ws.on("message", (data) => {
     } else if (messageType === "metadataUpdate") {
       const meta = message.data;
       console.log(
-        `   ${colors.dim}${meta.token?.name || "N/A"} (${
-          meta.token?.symbol || "N/A"
+        `   ${colors.dim}${meta.token?.name || "N/A"} (${meta.token?.symbol || "N/A"
         })${colors.reset}`
       );
     } else if (messageType === "statsUpdate") {
@@ -286,8 +283,7 @@ ws.on("message", (data) => {
     } else if (messageType === "devHolding") {
       const dev = message.data;
       console.log(
-        `   ${colors.dim}Dev holding: ${dev.percentage?.toFixed(2)}% of supply${
-          colors.reset
+        `   ${colors.dim}Dev holding: ${dev.percentage?.toFixed(2)}% of supply${colors.reset
         }`
       );
     } else if (messageType === "top10Update") {
@@ -305,8 +301,7 @@ ws.on("message", (data) => {
     } else if (messageType === "priceUpdate") {
       const price = message.data;
       console.log(
-        `   ${colors.dim}Price: $${
-          price.price?.usd?.toFixed(8) || price.usd?.toFixed(8) || "N/A"
+        `   ${colors.dim}Price: $${price.price?.usd?.toFixed(8) || price.usd?.toFixed(8) || "N/A"
         }${colors.reset}`
       );
     }
@@ -420,8 +415,7 @@ function printSummary() {
       console.log(
         `  ${color}✓ ${icon} ${type.padEnd(20)}${colors.reset} ${items.length
           .toString()
-          .padStart(4)} (${percentage}%) - ${colors.dim}${
-          config?.description || ""
+          .padStart(4)} (${percentage}%) - ${colors.dim}${config?.description || ""
         }${colors.reset}`
       );
     } else if (type !== "other") {
@@ -436,8 +430,7 @@ function printSummary() {
       const config = EXPECTED_UPDATES[type];
       const icon = getIconForType(type);
       console.log(
-        `  ${colors.dim}✗ ${icon} ${type.padEnd(20)} - ${
-          config?.description || ""
+        `  ${colors.dim}✗ ${icon} ${type.padEnd(20)} - ${config?.description || ""
         }${colors.reset}`
       );
     }

@@ -1,0 +1,186 @@
+{
+  "timestamp": 1766153918488,
+  "type": "statsUpdate",
+  "data": {
+    "1m": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 0,
+        "sells": 16.034399869206105,
+        "total": 16.034399869206105
+      },
+      "transactions": 3,
+      "buys": 0,
+      "sells": 3,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "5m": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "15m": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "30m": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "1h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "2h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "3h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "4h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "5h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "6h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "12h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    },
+    "24h": {
+      "buyers": 3,
+      "sellers": 3,
+      "volume": {
+        "buys": 18.711320484677405,
+        "sells": 17.27984902861395,
+        "total": 35.991169513291354
+      },
+      "transactions": 9,
+      "buys": 5,
+      "sells": 4,
+      "wallets": 3,
+      "price": 0.0000035326459037493714,
+      "priceChangePercentage": -0.42877318862121205
+    }
+  }
+}

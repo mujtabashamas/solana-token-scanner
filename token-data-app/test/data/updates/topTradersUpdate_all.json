@@ -1,0 +1,126 @@
+[
+  {
+    "timestamp": 1766153914932,
+    "type": "topTradersUpdate",
+    "data": [
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 1742307.111871,
+        "sold": 1742307.111871,
+        "holding": 0,
+        "realized": 6.143109451865495,
+        "unrealized": 0,
+        "total": 6.143109451865495,
+        "total_invested": 0,
+        "tx_counts": {
+          "buys": 0,
+          "sells": 1
+        }
+      },
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 1058707.391225,
+        "sold": 1058707.391225,
+        "holding": 0,
+        "realized": 0.011832856742803,
+        "unrealized": 0,
+        "total": 0.011832856742803,
+        "total_invested": 3.736348108732311,
+        "tx_counts": {
+          "buys": 1,
+          "sells": 1
+        }
+      },
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 1745747.638599,
+        "sold": 0,
+        "holding": 1745747.638599,
+        "realized": 0,
+        "unrealized": 0.009862284384566,
+        "total": 0.009862284384566,
+        "total_invested": 6.15526010340126,
+        "tx_counts": {
+          "buys": 1,
+          "sells": 0
+        }
+      },
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 353134.727201,
+        "sold": 353134.727201,
+        "holding": 0,
+        "realized": -1.26101756e-7,
+        "unrealized": 0,
+        "total": -1.26101756e-7,
+        "total_invested": 1.2454492855096,
+        "tx_counts": {
+          "buys": 1,
+          "sells": 1
+        }
+      }
+    ]
+  },
+  {
+    "timestamp": 1766153936913,
+    "type": "topTradersUpdate",
+    "data": [
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 1742307.111871,
+        "sold": 1742307.111871,
+        "holding": 0,
+        "realized": 6.143109451865495,
+        "unrealized": 0,
+        "total": 6.143109451865495,
+        "total_invested": 0,
+        "tx_counts": {
+          "buys": 0,
+          "sells": 1
+        }
+      },
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 1058707.391225,
+        "sold": 1058707.391225,
+        "holding": 0,
+        "realized": 0.011832856742803,
+        "unrealized": 0,
+        "total": 0.011832856742803,
+        "total_invested": 3.736348108732311,
+        "tx_counts": {
+          "buys": 1,
+          "sells": 1
+        }
+      },
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 353134.727201,
+        "sold": 353134.727201,
+        "holding": 0,
+        "realized": -1.26101756e-7,
+        "unrealized": 0,
+        "total": -1.26101756e-7,
+        "total_invested": 1.2454492855096,
+        "tx_counts": {
+          "buys": 1,
+          "sells": 1
+        }
+      },
+      {
+        "wallet": "11111111111111111111111111111111",
+        "held": 1745747.638599,
+        "sold": 1745747.638599,
+        "holding": 0,
+        "realized": -0.006660485843844,
+        "unrealized": 0,
+        "total": -0.006660485843844,
+        "total_invested": 6.15526010340126,
+        "tx_counts": {
+          "buys": 1,
+          "sells": 1
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,1880 @@
+[
+  {
+    "timestamp": 1766153906722,
+    "type": "scanStatus"
+  },
+  {
+    "timestamp": 1766153910129,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153910539,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153910738,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153910858,
+    "type": "init-token",
+    "data": {
+      "tokenInfo": {
+        "_v": 1,
+        "id": "11111111111111111111111111111111",
+        "tokenAddress": "11111111111111111111111111111111",
+        "token": {
+          "name": "Pepe Christ",
+          "symbol": "PepeChrist",
+          "mint": "11111111111111111111111111111111",
+          "decimals": 6,
+          "uri": "https://ipfs.io/ipfs/bafkreihcxb77ulduwu2ozmy67pmdqrm5qu5udea6xlx3xj4dhnlsgbuayu",
+          "hasFileMetaData": true,
+          "description": "",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs-forward.solanatracker.io%2Fipfs%2Fbafkreibgzwgtfewqcacb2gpbbigglbxjbz3ovt6pwuwnk552pelx5a2mzy",
+          "showName": true,
+          "createdOn": "https://pump.fun",
+          "twitter": "https://x.com/i/communities/2002020129257988339",
+          "strictSocials": {
+            "twitter": "https://x.com/i/communities/2002020129257988339"
+          },
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "created_tx": "4iQZqYdVsDiE3x827A1hekwUeAq6Dx8ZcBLNv3fi3pDcCbHLao5w5Bpu44HqP23KkqiAUPbDmoApxxt3rG1N8KuE",
+            "created_time": 1766153869
+          }
+        },
+        "launchPadName": "pumpfun",
+        "marketName": "pumpfun",
+        "poolsMarket": [
+          "pumpfun"
+        ],
+        "pools": [
+          {
+            "poolId": "11111111111111111111111111111111",
+            "tokenAddress": "11111111111111111111111111111111",
+            "market": "pumpfun",
+            "tokenSupply": 1000000000,
+            "liquidity": {
+              "quote": 60.000000006,
+              "usd": 7554.182992278474
+            },
+            "price": {
+              "quote": 2.7958993479030755e-8,
+              "usd": 0.0000035201225499899693
+            },
+            "createdAt": 1766153869361
+          }
+        ],
+        "pool": {
+          "poolId": "11111111111111111111111111111111",
+          "liquidity": {
+            "quote": 60.000000006,
+            "usd": 7554.182992278474
+          },
+          "price": {
+            "quote": 2.7958993479030755e-8,
+            "usd": 0.0000035201225499899693
+          },
+          "tokenSupply": 1000000000,
+          "lpBurn": 100,
+          "tokenAddress": "11111111111111111111111111111111",
+          "marketCap": {
+            "quote": 27.958993479030756,
+            "usd": 3520.1225499899692
+          },
+          "decimals": 6,
+          "security": {
+            "freezeAuthority": null,
+            "mintAuthority": null
+          },
+          "quoteToken": "So11111111111111111111111111111111111111112",
+          "market": "pumpfun",
+          "deployer": "11111111111111111111111111111111",
+          "pumpfun": {
+            "isMayhemMode": false,
+            "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+          },
+          "curvePercentage": 0,
+          "curve": "11111111111111111111111111111111",
+          "lastUpdated": 1766153904015,
+          "createdAt": 1766153869361,
+          "txns": {
+            "buys": 5,
+            "sells": 4,
+            "total": 9,
+            "volume": 35,
+            "volume24h": 35
+          }
+        },
+        "age": 37,
+        "createdAt": 1766153869361,
+        "timestamp": 1766153869361,
+        "creation": {
+          "creator": "11111111111111111111111111111111",
+          "created_tx": "4iQZqYdVsDiE3x827A1hekwUeAq6Dx8ZcBLNv3fi3pDcCbHLao5w5Bpu44HqP23KkqiAUPbDmoApxxt3rG1N8KuE",
+          "created_time": 1766153869
+        },
+        "tokenSupply": "1B",
+        "priceInSol": {
+          "displayValue": 0,
+          "value": 0
+        },
+        "priceInUsd": "0.0₅352",
+        "price": {
+          "displayValue": "0.0₅352",
+          "value": 0.0000035201225499899693,
+          "change": 0
+        },
+        "liquidity": {
+          "displayValue": "7.6K",
+          "value": 7554.182992278474,
+          "change": 755418
+        },
+        "volume": {
+          "displayValue": "35",
+          "value": 35,
+          "change": 3500
+        },
+        "marketCap": {
+          "displayValue": "3.5K",
+          "value": 3520.1225499899692,
+          "change": 352012
+        },
+        "buys": 3,
+        "sells": 3,
+        "txns": 6,
+        "percentages": {
+          "oneMin": 0,
+          "fiveMin": 0,
+          "fifteenMin": 0,
+          "thirtyMin": 0,
+          "oneHour": 0,
+          "twoHour": 0,
+          "threeHour": 0,
+          "fourHour": 0,
+          "fiveHour": 0,
+          "sixHour": 0,
+          "twelveHour": 0,
+          "twentyFourHour": 0
+        },
+        "holdersCount": 2,
+        "topHoldersCount": 0,
+        "holdersPercentage": 0,
+        "topTenHoldersPercentage": 0,
+        "devAddress": "11111111111111111111111111111111",
+        "devHoldings": {
+          "displayValue": 0,
+          "value": 0
+        },
+        "devHoldingsPercentage": 0,
+        "dexScreener": null,
+        "volume24h": "35",
+        "snipers": {
+          "count": 2,
+          "totalBalance": 0,
+          "totalPercentage": 0,
+          "wallets": [
+            {
+              "wallet": "11111111111111111111111111111111",
+              "balance": 0,
+              "percentage": 0
+            },
+            {
+              "wallet": "11111111111111111111111111111111",
+              "balance": 0,
+              "percentage": 0
+            }
+          ]
+        },
+        "insiders": {
+          "count": 0,
+          "totalBalance": 0,
+          "totalPercentage": 0,
+          "wallets": []
+        },
+        "rugged": false
+      },
+      "transactionsData": [
+        {
+          "tx": "4hAuPBuJPQydiEryAB6AH4Mogo7arF7fzpsjaUh1GQwGwRwtTqeJg2qhy6zr7ofXbh4vkRuAqPJKWrfH9hLQgUfr",
+          "amount": 1742307.111871,
+          "priceUsd": 0.0000035258476591240187,
+          "volume": 6.143109451865495,
+          "volumeSol": 0.04879238,
+          "type": "sell",
+          "wallet": "11111111111111111111111111111111",
+          "time": 1766153904127,
+          "program": "pump",
+          "pools": [
+            "11111111111111111111111111111111"
+          ],
+          "marketCap": {
+            "value": 3525.8476591240187,
+            "displayValue": "3.5K",
+            "change": 0
+          }
+        },
+        {
+          "tx": "3BcS2u3Hz2cXfPtDDbdSKZuXwM6BRHWRmgt2wCbTeWsTHwQ14hftNPApJMA15GEHG7A7CU2ZSXTFGFWoVY8dAgpX",
+          "amount": 1058707.391225,
+          "priceUsd": 0.0000035403370152523454,
+          "volume": 3.7481809654751133,
+          "volumeSol": 0.029726134,
+          "type": "sell",
+          "wallet": "11111111111111111111111111111111",
+          "time": 1766153887203,
+          "program": "pump",
+          "pools": [
+            "11111111111111111111111111111111"
+          ],
+          "marketCap": {
+            "value": 3540.3370152523453,
+            "displayValue": "3.5K",
+            "change": 0
+          }
+        },
+        {
+          "tx": "5aShdQxBnzRprSxJwoLgaTAEaMQru6KwnXSd3ZCEoekLrE9R5QpRQ2TGL7Q4h8LhxXGLiZfH5fvbE7dUxrxfwh7S",
+          "amount": 1058707.391225,
+          "priceUsd": 0.0000035291603135112623,
+          "volume": 3.736348108732311,
+          "volumeSol": 0.029629628,
+          "type": "buy",
+          "wallet": "11111111111111111111111111111111",
+          "time": 1766153872565,
+          "program": "pump",
+          "pools": [
+            "11111111111111111111111111111111"
+          ],
+          "marketCap": {
+            "value": 3529.1603135112623,
+            "displayValue": "3.5K",
+            "change": 0
+          }
+        },
+        {
+          "tx": "4Fc1mhQSpjzPxiC18WVP2UaRaTPhFQYJmLzzFDpJfjdVcFEWnBcTRsztphJ2GUVpdkYeXYT9GQbHKVykZg6oxJ6p",
+          "amount": 353134.727201,
+          "priceUsd": 0.0000035268385221681975,
+          "volume": 1.2454491594078443,
+          "volumeSol": 0.009876541,
+          "type": "sell",
+          "wallet": "11111111111111111111111111111111",
+          "time": 1766153872388,
+          "program": "pump",
+          "pools": [
+            "11111111111111111111111111111111"
+          ],
+          "marketCap": {
+            "value": 3526.8385221681974,
+            "displayValue": "3.5K",
+            "change": 0
+          }
+        },
+        {
+          "tx": "4iQZqYdVsDiE3x827A1hekwUeAq6Dx8ZcBLNv3fi3pDcCbHLao5w5Bpu44HqP23KkqiAUPbDmoApxxt3rG1N8KuE",
+          "amount": 353134.727201,
+          "priceUsd": 0.000003526838879260678,
+          "volume": 1.2454492855096,
+          "volumeSol": 0.009876542,
+          "type": "buy",
+          "wallet": "11111111111111111111111111111111",
+          "time": 1766153869365,
+          "program": "pump",
+          "pools": [
+            "11111111111111111111111111111111",
+            "11111111111111111111111111111111",
+            "11111111111111111111111111111111"
+          ],
+          "marketCap": {
+            "value": 3526.8388792606784,
+            "displayValue": "3.5K",
+            "change": 0
+          }
+        }
+      ],
+      "statsData": {
+        "1m": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "5m": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "15m": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "30m": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "1h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "2h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "3h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "4h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "5h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "6h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "12h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        },
+        "24h": {
+          "buyers": 2,
+          "sellers": 3,
+          "volume": {
+            "buys": 4.981797394241911,
+            "sells": 11.136739576748452,
+            "total": 16.118536970990363
+          },
+          "transactions": 5,
+          "buys": 2,
+          "sells": 3,
+          "wallets": 3,
+          "price": 0.000003544157714968755,
+          "priceChangePercentage": -0.752191404772783
+        }
+      },
+      "topTradersData": [
+        {
+          "wallet": "11111111111111111111111111111111",
+          "held": 1742307.111871,
+          "sold": 1742307.111871,
+          "holding": 0,
+          "realized": 6.143109451865495,
+          "unrealized": 0,
+          "total": 6.143109451865495,
+          "total_invested": 0,
+          "tx_counts": {
+            "buys": 0,
+            "sells": 1
+          }
+        },
+        {
+          "wallet": "11111111111111111111111111111111",
+          "held": 1058707.391225,
+          "sold": 1058707.391225,
+          "holding": 0,
+          "realized": 0.011832856742803,
+          "unrealized": 0,
+          "total": 0.011832856742803,
+          "total_invested": 3.736348108732311,
+          "tx_counts": {
+            "buys": 1,
+            "sells": 1
+          }
+        },
+        {
+          "wallet": "11111111111111111111111111111111",
+          "held": 353134.727201,
+          "sold": 353134.727201,
+          "holding": 0,
+          "realized": -1.26101756e-7,
+          "unrealized": 0,
+          "total": -1.26101756e-7,
+          "total_invested": 1.2454492855096,
+          "tx_counts": {
+            "buys": 1,
+            "sells": 1
+          }
+        }
+      ],
+      "holdersData": [
+        {
+          "wallet": "11111111111111111111111111111111",
+          "amount": 1000000000,
+          "value": {
+            "quote": 27.958993479030756,
+            "usd": 3517.4988652651687
+          },
+          "percentage": 100
+        }
+      ],
+      "holdersChartData": {
+        "current": 1,
+        "currentFmt": "1",
+        "frames": {
+          "1M": {
+            "label": "1M",
+            "now": 3,
+            "nowFmt": "3",
+            "change": 1,
+            "changeFmt": "+1",
+            "changePct": 50,
+            "changePctFmt": "+50.0%",
+            "series": [
+              {
+                "t": 1766153820,
+                "v": 2,
+                "vFmt": "2",
+                "label": "9m"
+              },
+              {
+                "t": 1766153880,
+                "v": 3,
+                "vFmt": "3",
+                "label": "8m"
+              },
+              {
+                "t": 1766153940,
+                "v": 3,
+                "vFmt": "3",
+                "label": "7m"
+              },
+              {
+                "t": 1766154000,
+                "v": 3,
+                "vFmt": "3",
+                "label": "6m"
+              },
+              {
+                "t": 1766154060,
+                "v": 3,
+                "vFmt": "3",
+                "label": "5m"
+              },
+              {
+                "t": 1766154120,
+                "v": 3,
+                "vFmt": "3",
+                "label": "4m"
+              },
+              {
+                "t": 1766154180,
+                "v": 3,
+                "vFmt": "3",
+                "label": "3m"
+              },
+              {
+                "t": 1766154240,
+                "v": 3,
+                "vFmt": "3",
+                "label": "2m"
+              },
+              {
+                "t": 1766154300,
+                "v": 3,
+                "vFmt": "3",
+                "label": "1m"
+              },
+              {
+                "t": 1766154360,
+                "v": 3,
+                "vFmt": "3",
+                "label": "now"
+              }
+            ]
+          },
+          "5M": {
+            "label": "5M",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766153820,
+                "v": 1,
+                "vFmt": "1",
+                "label": "45m"
+              },
+              {
+                "t": 1766154120,
+                "v": 1,
+                "vFmt": "1",
+                "label": "40m"
+              },
+              {
+                "t": 1766154420,
+                "v": 1,
+                "vFmt": "1",
+                "label": "35m"
+              },
+              {
+                "t": 1766154720,
+                "v": 1,
+                "vFmt": "1",
+                "label": "30m"
+              },
+              {
+                "t": 1766155020,
+                "v": 1,
+                "vFmt": "1",
+                "label": "25m"
+              },
+              {
+                "t": 1766155320,
+                "v": 1,
+                "vFmt": "1",
+                "label": "20m"
+              },
+              {
+                "t": 1766155620,
+                "v": 1,
+                "vFmt": "1",
+                "label": "15m"
+              },
+              {
+                "t": 1766155920,
+                "v": 1,
+                "vFmt": "1",
+                "label": "10m"
+              },
+              {
+                "t": 1766156220,
+                "v": 1,
+                "vFmt": "1",
+                "label": "5m"
+              },
+              {
+                "t": 1766156520,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          },
+          "15M": {
+            "label": "15M",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766153820,
+                "v": 1,
+                "vFmt": "1",
+                "label": "135m"
+              },
+              {
+                "t": 1766154720,
+                "v": 1,
+                "vFmt": "1",
+                "label": "120m"
+              },
+              {
+                "t": 1766155620,
+                "v": 1,
+                "vFmt": "1",
+                "label": "105m"
+              },
+              {
+                "t": 1766156520,
+                "v": 1,
+                "vFmt": "1",
+                "label": "90m"
+              },
+              {
+                "t": 1766157420,
+                "v": 1,
+                "vFmt": "1",
+                "label": "75m"
+              },
+              {
+                "t": 1766158320,
+                "v": 1,
+                "vFmt": "1",
+                "label": "60m"
+              },
+              {
+                "t": 1766159220,
+                "v": 1,
+                "vFmt": "1",
+                "label": "45m"
+              },
+              {
+                "t": 1766160120,
+                "v": 1,
+                "vFmt": "1",
+                "label": "30m"
+              },
+              {
+                "t": 1766161020,
+                "v": 1,
+                "vFmt": "1",
+                "label": "15m"
+              },
+              {
+                "t": 1766161920,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          },
+          "1H": {
+            "label": "1H",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766152800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "9h"
+              },
+              {
+                "t": 1766156400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "8h"
+              },
+              {
+                "t": 1766160000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "7h"
+              },
+              {
+                "t": 1766163600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "6h"
+              },
+              {
+                "t": 1766167200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "5h"
+              },
+              {
+                "t": 1766170800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "4h"
+              },
+              {
+                "t": 1766174400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "3h"
+              },
+              {
+                "t": 1766178000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "2h"
+              },
+              {
+                "t": 1766181600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "1h"
+              },
+              {
+                "t": 1766185200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          },
+          "4H": {
+            "label": "4H",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766152800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "36h"
+              },
+              {
+                "t": 1766167200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "32h"
+              },
+              {
+                "t": 1766181600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "28h"
+              },
+              {
+                "t": 1766196000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "24h"
+              },
+              {
+                "t": 1766210400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "20h"
+              },
+              {
+                "t": 1766224800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "16h"
+              },
+              {
+                "t": 1766239200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "12h"
+              },
+              {
+                "t": 1766253600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "8h"
+              },
+              {
+                "t": 1766268000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "4h"
+              },
+              {
+                "t": 1766282400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          },
+          "1D": {
+            "label": "1D",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766102400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "9d"
+              },
+              {
+                "t": 1766188800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "8d"
+              },
+              {
+                "t": 1766275200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "7d"
+              },
+              {
+                "t": 1766361600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "6d"
+              },
+              {
+                "t": 1766448000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "5d"
+              },
+              {
+                "t": 1766534400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "4d"
+              },
+              {
+                "t": 1766620800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "3d"
+              },
+              {
+                "t": 1766707200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "2d"
+              },
+              {
+                "t": 1766793600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "1d"
+              },
+              {
+                "t": 1766880000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          },
+          "7D": {
+            "label": "7D",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766152800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "6.3d"
+              },
+              {
+                "t": 1766213280,
+                "v": 1,
+                "vFmt": "1",
+                "label": "5.6d"
+              },
+              {
+                "t": 1766273760,
+                "v": 1,
+                "vFmt": "1",
+                "label": "4.9d"
+              },
+              {
+                "t": 1766334240,
+                "v": 1,
+                "vFmt": "1",
+                "label": "4.2d"
+              },
+              {
+                "t": 1766394720,
+                "v": 1,
+                "vFmt": "1",
+                "label": "3.5d"
+              },
+              {
+                "t": 1766455200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "2.8d"
+              },
+              {
+                "t": 1766515680,
+                "v": 1,
+                "vFmt": "1",
+                "label": "2.1d"
+              },
+              {
+                "t": 1766576160,
+                "v": 1,
+                "vFmt": "1",
+                "label": "1.4d"
+              },
+              {
+                "t": 1766636640,
+                "v": 1,
+                "vFmt": "1",
+                "label": "0.7d"
+              },
+              {
+                "t": 1766697120,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          },
+          "30D": {
+            "label": "30D",
+            "now": 1,
+            "nowFmt": "1",
+            "change": 0,
+            "changeFmt": "+0",
+            "changePct": 0,
+            "changePctFmt": "+0.0%",
+            "series": [
+              {
+                "t": 1766102400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "27d"
+              },
+              {
+                "t": 1766361600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "24d"
+              },
+              {
+                "t": 1766620800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "21d"
+              },
+              {
+                "t": 1766880000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "18d"
+              },
+              {
+                "t": 1767139200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "15d"
+              },
+              {
+                "t": 1767398400,
+                "v": 1,
+                "vFmt": "1",
+                "label": "12d"
+              },
+              {
+                "t": 1767657600,
+                "v": 1,
+                "vFmt": "1",
+                "label": "9d"
+              },
+              {
+                "t": 1767916800,
+                "v": 1,
+                "vFmt": "1",
+                "label": "6d"
+              },
+              {
+                "t": 1768176000,
+                "v": 1,
+                "vFmt": "1",
+                "label": "3d"
+              },
+              {
+                "t": 1768435200,
+                "v": 1,
+                "vFmt": "1",
+                "label": "now"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "timestamp": 1766153911270,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153911284,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153911561,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153911594,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153911660,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153911663,
+    "type": "scanProgress",
+    "data": null
+  },
+  {
+    "timestamp": 1766153911734,
+    "type": "priceUpdate",
+    "data": {
+      "price": 0.000003531604890158525,
+      "poolId": "11111111111111111111111111111111",
+      "volume": 0,
+      "timestamp": 1766153911734
+    }
+  },
+  {
+    "timestamp": 1766153911735,
+    "type": "priceUpdate",
+    "data": {
+      "price": 0.000003531604890158525,
+      "poolId": "11111111111111111111111111111111",
+      "volume": 0,
+      "timestamp": 1766153911734
+    }
+  },
+  {
+    "timestamp": 1766153913594,
+    "type": "scanStatus"
+  },
+  {
+    "timestamp": 1766153913595,
+    "type": "scanStatus"
+  },
+  {
+    "timestamp": 1766153920702,
+    "type": "scanStatus"
+  },
+  {
+    "timestamp": 1766153922919,
+    "type": "scanProgress",
+    "data": {
+      "tokens": [
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "VOLUME",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreihxp2gekk5lj765bj6r5vig74tsqetobeapb3sl54s7mlcptt2ne4",
+          "symbol": "VOLUME",
+          "ageInMs": 140244430,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "2GjrWQJP6nz9o39qn6XeCayprvcR727UL1Kk6M3kJMv49cN1H3opoD7iPQS4AXCWFKGa2RRG41tCSWM4npy3qAJ5",
+            "timestamp": "2025-12-17T23:21:05.541Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003527803419836605,
+          "liquidityUsd": 7570.666138969354,
+          "marketCapUsd": 3527.803419836605,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "Longcat",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreib32am4cm6td5i6x2mes4ayorweuwpfyvkrs6udrlfpeaujizqn7i",
+          "symbol": "LONGCAT",
+          "ageInMs": 138469464,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "QoGaDStR78WQV9c8D8MeWfeP1meoCwRnQbTYTDgrzpbhQYc79wPfGABDaN4E9CLwMz4YWDvoSg8uATv8g1rcKHT",
+            "timestamp": "2025-12-17T23:50:40.507Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035132458960703433,
+          "liquidityUsd": 7539.425692966956,
+          "marketCapUsd": 3513.245896070343,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "CULT OF MONEY",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafybeih5gpurgjlwk6xv75ltimmrajdjr66e7bej5erqdws3jbhvciw6mm",
+          "symbol": "READ",
+          "ageInMs": 137760518,
+          "holders": 3,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "5ScA1hAS9Dost2E5GbdsWE9KpN9MqtxbTQAniCJiu8WARBaJ5NV6xA4S4aQLmnnMp2JbWaqWBfrKJCDa4umEDzQa",
+            "timestamp": "2025-12-18T00:02:29.453Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003528113795395578,
+          "liquidityUsd": 7568.966100344797,
+          "marketCapUsd": 3528.113795395578,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "CULT OF MONEY",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafybeih5gpurgjlwk6xv75ltimmrajdjr66e7bej5erqdws3jbhvciw6mm",
+          "symbol": "READREADRE",
+          "ageInMs": 137723687,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "4orj4AnoUStDLnCVQyATD6otMqdu1GP2vtKmaV1bBCsnK6GzpvuxKQwe7D9rDds4aEBv9KmiKahbrLpj6Jv9yDrY",
+            "timestamp": "2025-12-18T00:03:06.284Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035292159389687978,
+          "liquidityUsd": 7573.697405027039,
+          "marketCapUsd": 3529.215938968797,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "The Screen",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreif7pydpvzxgyhl7zeujvcz2t7lifwj4sttcta3c3floxmyt6qhh24",
+          "symbol": "SCREEN",
+          "ageInMs": 137009803,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "2urKXrgEXBjnhwNL1K8S3Y4MMJEqdcuqz72rHxnUD1CEXQz1dGGmHAnhtkeVHTjhfVxvhiXe3ezXbsp4T4dmb6EF",
+            "timestamp": "2025-12-18T00:15:00.168Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003517491941862539,
+          "liquidityUsd": 7548.537707237008,
+          "marketCapUsd": 3517.4919418625386,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "unlimited riches loading",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreigv4dvs5oq6dauocp7k2dcaorjdck7yzgawgkqg5mtgk56y636zla",
+          "symbol": "url",
+          "ageInMs": 136361027,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "5dCuaFcuvX3pguDWh7JLA6Zr67s8nhEd484F895SSfsNR7TrgGq36nDGg6kTXGqDg22PA8k5NkFYtuLeyUqCVu4z",
+            "timestamp": "2025-12-18T00:25:48.944Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035174919419797885,
+          "liquidityUsd": 7548.537707488626,
+          "marketCapUsd": 3517.4919419797884,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "The Original Chud",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreiczqfftd5nocbrhxag7xa573q4nuqoriexbrx22lv3fwdmtoz6w5e",
+          "symbol": "POLJAK",
+          "ageInMs": 134932965,
+          "holders": 3,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "3mHxi8kGXNnFzpTPZFaS2ay7MzthmbXCGYfd7jkAbGmpMxsFykCMzNVgVdshap8RPuEVDVyMSurv16QnDNGXz18F",
+            "timestamp": "2025-12-18T00:49:37.006Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035253377358079705,
+          "liquidityUsd": 7565.374781043905,
+          "marketCapUsd": 3525.3377358079706,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "Patrick Crusius",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreiczqfftd5nocbrhxag7xa573q4nuqoriexbrx22lv3fwdmtoz6w5e",
+          "symbol": "CHUD",
+          "ageInMs": 134823788,
+          "holders": 3,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "3CTHhLBE2ie8kqUBeEFdKGWD1X9ecmrFfvc8iAzbbFTBzGvwB8jjfBgYtWf2PZNGZKxUAW75DS2XsYd3eyHEYmMk",
+            "timestamp": "2025-12-18T00:51:26.183Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035253377358079705,
+          "liquidityUsd": 7565.374781043905,
+          "marketCapUsd": 3525.3377358079706,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "super money dispersal",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreidw5wtcsvmbd4cgzgym6gedppomsbhoagc45mq6gmsbcn4tysj7fi",
+          "symbol": "smd",
+          "ageInMs": 133417259,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "3gdbKg5ErWJchznyPn4W5MfoAmY3aC5Utz2GWSeujTx28KpUF1GQQXzZzumGLmV92WimHLm3WkugGJKP8gxKyMtn",
+            "timestamp": "2025-12-18T01:14:52.712Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035210802555596128,
+          "liquidityUsd": 7556.238228430929,
+          "marketCapUsd": 3521.0802555596124,
+          "volume24hUsd": 63
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "bullish attention token",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafybeiajigligzhsmp2aeatbixa3vdcayxqunkkatdwgy74bvg5wzd6kny",
+          "symbol": "bat",
+          "ageInMs": 132387191,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "4AqHwwJAjXTfDtiiAKUfyWbSDNBFF3DsvRWHAWmiMf9xkE9NfzrTV8fpBGo35a1yTDykg2xDhFFtyxHKHBPwmeiA",
+            "timestamp": "2025-12-18T01:32:02.780Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035166875999836396,
+          "liquidityUsd": 7546.811589564891,
+          "marketCapUsd": 3516.6875999836393,
+          "volume24hUsd": 1
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "The Screen",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreif7pydpvzxgyhl7zeujvcz2t7lifwj4sttcta3c3floxmyt6qhh24",
+          "symbol": "SCREEN",
+          "ageInMs": 89493718,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "4uha1QjDVPm9gEN1F7GCfYDCcjDFVohgQDacfh7vC9iULD3ouHXML9AsUEYz5GUSXVdk7SpMeyxZe4yKcjHuusjZ",
+            "timestamp": "2025-12-18T13:26:56.253Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003525021013773261,
+          "liquidityUsd": 7564.695095557418,
+          "marketCapUsd": 3525.021013773261,
+          "volume24hUsd": 164
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "The Screen",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreifkuzihdsaagvskymrdsgix3jk4fohqx6srtnfd3egz4sspxsk4pq",
+          "symbol": "SCREEN",
+          "ageInMs": 89328038,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "4QH3MrdTuThoAHzEosAQovGUEcJhDRXqCnd3hDJcPv4BT2QUjDEmpRV3zVbi6yu6ATVppLpvjrjdGqYpYsMvXiSW",
+            "timestamp": "2025-12-18T13:29:41.933Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003534024601143924,
+          "liquidityUsd": 7584.016794054862,
+          "marketCapUsd": 3534.0246011439244,
+          "volume24hUsd": 811
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "cult of money",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafybeihbtou7dypggbn4kscrejhivihmnm5djpg2ynm27fc7l2k4fyspoy",
+          "symbol": ".com",
+          "ageInMs": 89016754,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "3fWuRH37Dnq5Z7BBMNhbcZH52s2qEJcipawyeVGqaa2d2pyQiCuu9rQLU3oxBWvZW9Pd9qvaAqzHE38s4CAn3bZ1",
+            "timestamp": "2025-12-18T13:34:53.217Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003542613123877828,
+          "liquidityUsd": 7602.447763841819,
+          "marketCapUsd": 3542.613123877828,
+          "volume24hUsd": 1
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "1 day",
+          "name": "Proper Unemployment Makes Profit",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafybeicw3k7bmxo4yqvmaknvzqh5dcysycqzkaobdwycchxdkw35sw4mx4",
+          "symbol": "PUMP",
+          "ageInMs": 87771700,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "4Y436hqy7YekhoxWJLtANQhbtMyvP4yNVVJeyzT83KH3kY5wLCrbcgRiXTvrq5Jb2A6PQs79QyCjFpeYe2vCamU6",
+            "timestamp": "2025-12-18T13:55:38.271Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035316624398724073,
+          "liquidityUsd": 7578.947595966186,
+          "marketCapUsd": 3531.662439872407,
+          "volume24hUsd": 0
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "20 minutes",
+          "name": "rebound",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreib7s5ubmgxdgxkhsst2ufeff6hvfcaaxc3zabjm5mnwvk47uyudd4",
+          "symbol": "rebound",
+          "ageInMs": 1241812,
+          "holders": 3,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "3YKEtm3dhfQ9zVJYFJ6DnyEDcSZqB7JW18HDL1sHWY4CwV72KB1ED9KWfzCK7LznNNysYrP1F7PgqNLsyFLhKKw",
+            "timestamp": "2025-12-19T13:57:48.159Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035262237620104153,
+          "liquidityUsd": 7567.2761932743515,
+          "marketCapUsd": 3526.223762010415,
+          "volume24hUsd": 308
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "16 minutes",
+          "name": "the art of coming back",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreihsavkuwkpguvedzjdwgjsx6n3p2ljpaqsmr547p44c6ar43qvvju",
+          "symbol": "rebound",
+          "ageInMs": 988483,
+          "holders": 1,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "2cGkLrEshktmsVwkrt8NoyMryL9vVw2zpKg6rsooXhixTMpoLyTnXjjRcAuhZPre4AsYso9TH7Tzesxn9vGAj6ek",
+            "timestamp": "2025-12-19T14:02:01.488Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035269222564820773,
+          "liquidityUsd": 7568.775162410538,
+          "marketCapUsd": 3526.922256482077,
+          "volume24hUsd": 269
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "13 minutes",
+          "name": "Pump VS Polymarket",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreiddfpvsmodsvedc4f6npooqrfiqw3gpc66hosczrzr3zhvdjjw5cm",
+          "symbol": "PVP",
+          "ageInMs": 792960,
+          "holders": 1,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "3WAJhsKuR9Zs4ZnzKTftJ1MnCxeRFCvwx6e1AQ7tnb3mBXmNxR57Fv5EQ6WBoYTfKr6r5MJd9wyuVdg2j37SA1pk",
+            "timestamp": "2025-12-19T14:05:17.011Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003527803419836605,
+          "liquidityUsd": 7570.666138969354,
+          "marketCapUsd": 3527.803419836605,
+          "volume24hUsd": 1
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "9 minutes",
+          "name": "mouse",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreiflgchl6ese44ciocgr4aqrb25bjrhtim2mxpruzchalujsadbzs4",
+          "symbol": "mouse",
+          "ageInMs": 553684,
+          "holders": 2,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "5Q9PnyETuxdj7dYB8hFAeVP8bvt45XXMzm4y9garuwKYVw2JpFti93GYhJZJz64QdJvQaHWfTF59cCfKbD2RqHd2",
+            "timestamp": "2025-12-19T14:09:16.287Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.000003526012540280852,
+          "liquidityUsd": 7566.822911442709,
+          "marketCapUsd": 3526.012540280852,
+          "volume24hUsd": 34
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "7 minutes",
+          "name": "proper unemployment makes profit",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafybeicw3k7bmxo4yqvmaknvzqh5dcysycqzkaobdwycchxdkw35sw4mx4",
+          "symbol": "pump",
+          "ageInMs": 429974,
+          "holders": 1,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "4UmWjPAS83EgNG51PuDQvGg2RfpHu8DPzu3tJctjhaQkpXPsJwoqyTZNK8mxH6npotReT9M6cQZDpXKnxXqiKFy7",
+            "timestamp": "2025-12-19T14:11:19.997Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.0000035261551600907543,
+          "liquidityUsd": 7567.128973554759,
+          "marketCapUsd": 3526.155160090754,
+          "volume24hUsd": 1
+        },
+        {
+          "id": "11111111111111111111111111111111",
+          "age": "4 minutes",
+          "name": "got in for this",
+          "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fipfs.io%2Fipfs%2Fbafkreigvp7zpd2xgl57uzs4hicd66m2vlka752tjur55i7wfteo3e2zsoq",
+          "symbol": "gift",
+          "ageInMs": 263498,
+          "holders": 1,
+          "creation": {
+            "creator": "11111111111111111111111111111111",
+            "signature": "5GStjtaANX7c4NAuGSckmBYzMw9GJQyE8FiA7FEhSPHy1eP8TNSv1hnHKt6FBKPeWPqtFX9R7QbnAFmKKkEfWhH7",
+            "timestamp": "2025-12-19T14:14:06.473Z"
+          },
+          "isRugged": false,
+          "migrated": false,
+          "isAbandoned": false,
+          "currentPrice": 0.00000352546930339318,
+          "liquidityUsd": 7565.657125081764,
+          "marketCapUsd": 3525.46930339318,
+          "volume24hUsd": 1
+        }
+      ],
+      "analytics": {
+        "ruggedCount": 0,
+        "successRate": 0,
+        "totalTokens": 20,
+        "totalVolume": 1654,
+        "migratedCount": 0,
+        "abandonedCount": 0,
+        "averageMarketCap": 3525.69
+      },
+      "analyzed_at": "2025-12-19T14:18:29.972Z"
+    }
+  },
+  {
+    "timestamp": 1766153923068,
+    "type": "scanProgress",
+    "data": {
+      "buyers": [
+        {
+          "pnl": 0,
+          "roi": 0,
+          "held": 353134.727201,
+          "sold": 353134.727201,
+          "status": "soldPart",
+          "wallet": "11111111111111111111111111111111",
+          "holding": 0,
+          "soldUsd": 1.24544916,
+          "buyCount": 1,
+          "firstBuy": {
+            "price": 1.2454492855096,
+            "amount": 353134.727201,
+            "txHash": "4iQZqYdVsDiE3x827A1hekwUeAq6Dx8ZcBLNv3fi3pDcCbHLao5w5Bpu44HqP23KkqiAUPbDmoApxxt3rG1N8KuE",
+            "timestamp": 1766153869365
+          },
+          "sellCount": 1,
+          "walletType": "regular",
+          "realizedPnl": -1.3e-7,
+          "currentValue": 0,
+          "lastActivity": 1766153872388,
+          "profitability": "unknown",
+          "totalInvested": 1.24544929,
+          "unrealizedPnl": 0
+        },
+        {
+          "pnl": 0,
+          "roi": 0,
+          "held": 1058707.391225,
+          "sold": 1058707.391225,
+          "status": "soldPart",
+          "wallet": "11111111111111111111111111111111",
+          "holding": 0,
+          "soldUsd": 3.74818097,
+          "buyCount": 1,
+          "firstBuy": {
+            "price": 3.736348108732311,
+            "amount": 1058707.391225,
+            "txHash": "5aShdQxBnzRprSxJwoLgaTAEaMQru6KwnXSd3ZCEoekLrE9R5QpRQ2TGL7Q4h8LhxXGLiZfH5fvbE7dUxrxfwh7S",
+            "timestamp": 1766153872565
+          },
+          "sellCount": 1,
+          "walletType": "regular",
+          "realizedPnl": 0.01183286,
+          "currentValue": 0,
+          "lastActivity": 1766153887203,
+          "profitability": "unknown",
+          "totalInvested": 3.73634811,
+          "unrealizedPnl": 0
+        }
+      ],
+      "analytics": {
+        "hold": 0,
+        "gotMore": 0,
+        "sellAll": 0,
+        "soldPart": 2,
+        "totalHeld": 2,
+        "totalSold": 2,
+        "totalBought": 2,
+        "totalHolding": 0,
+        "totalHeldValue": 1411842.12,
+        "totalSoldValue": 4.99,
+        "totalBoughtValue": 4.98,
+        "totalHoldingValue": 0
+      },
+      "analyzed_at": "2025-12-19T14:18:30.061Z"
+    }
+  },
+  {
+    "timestamp": 1766153923215,
+    "type": "scanProgress",
+    "data": {
+      "tokens": [],
+      "analytics": {
+        "total": 0,
+        "averageScore": 0,
+        "lowSimilarityCount": 0,
+        "highSimilarityCount": 0,
+        "mediumSimilarityCount": 0
+      },
+      "analyzed_at": "2025-12-19T14:18:29.974Z"
+    }
+  },
+  {
+    "timestamp": 1766153923245,
+    "type": "scanProgress",
+    "data": {
+      "wallets": [],
+      "analytics": {},
+      "analyzed_at": "2025-12-19T14:18:30.381Z"
+    }
+  },
+  {
+    "timestamp": 1766153923389,
+    "type": "scanProgress",
+    "data": {
+      "holders": [
+        {
+          "pnl": 0,
+          "roi": 0,
+          "held": 0,
+          "rank": 1,
+          "sold": 0,
+          "wallet": "11111111111111111111111111111111",
+          "holding": 1000000000,
+          "realized": 0,
+          "buyVolume": 0,
+          "riskScore": 3,
+          "sellVolume": 0,
+          "walletType": "regular",
+          "avgBuyPrice": 0,
+          "realizedPnl": 0,
+          "avgSellPrice": 0,
+          "currentValue": 3517.4988652651687,
+          "lastTradeTime": null,
+          "profitability": "unknown",
+          "totalInvested": 0,
+          "unrealizedPnl": 0,
+          "holdingPercent": 100,
+          "tradingPattern": "inactive",
+          "tradingFrequency": "none"
+        }
+      ],
+      "analytics": {
+        "totalHeld": 0,
+        "totalSold": 0,
+        "totalHolders": 1,
+        "totalHolding": 1000000000,
+        "totalInvested": 0,
+        "totalRealized": 0,
+        "averageHolding": 0,
+        "averageInvestment": 0
+      },
+      "analyzed_at": "2025-12-19T14:18:30.473Z"
+    }
+  },
+  {
+    "timestamp": 1766153923397,
+    "type": "scanProgress",
+    "data": {
+      "wallets": [],
+      "analytics": {},
+      "analyzed_at": "2025-12-19T14:18:30.382Z"
+    }
+  },
+  {
+    "timestamp": 1766153923546,
+    "type": "scanProgress",
+    "data": {
+      "pools": [
+        {
+          "program": "pumpfun",
+          "snipers": [
+            {
+              "amount": 353134.727201,
+              "wallet": "11111111111111111111111111111111",
+              "buyTime": 1766153869365,
+              "delayMs": 4,
+              "supplyPct": 0.0353,
+              "volumeUsd": 1.2454492855096,
+              "holdingPct": 0,
+              "transactions": [
+                "4iQZqYdVsDiE3x827A1hekwUeAq6Dx8ZcBLNv3fi3pDcCbHLao5w5Bpu44HqP23KkqiAUPbDmoApxxt3rG1N8KuE"
+              ]
+            },
+            {
+              "amount": 1058707.391225,
+              "wallet": "11111111111111111111111111111111",
+              "buyTime": 1766153872565,
+              "delayMs": 3204,
+              "supplyPct": 0.1059,
+              "volumeUsd": 3.736348108732311,
+              "holdingPct": 0,
+              "transactions": [
+                "5aShdQxBnzRprSxJwoLgaTAEaMQru6KwnXSd3ZCEoekLrE9R5QpRQ2TGL7Q4h8LhxXGLiZfH5fvbE7dUxrxfwh7S"
+              ]
+            }
+          ],
+          "deployer": "11111111111111111111111111111111",
+          "insiders": [],
+          "createdAt": 1766153869361,
+          "poolAddress": "11111111111111111111111111111111",
+          "totalSnipers": 2,
+          "totalInsiders": 0,
+          "maxInsiderDepth": 0,
+          "sniperHoldingPct": 0,
+          "snipersSupplyPct": 0.1412,
+          "insiderHoldingPct": 0
+        }
+      ],
+      "bundles": [],
+      "analyzed_at": "2025-12-19T14:18:30.380Z",
+      "bundleAnalytics": {
+        "byPool": [],
+        "bundleSold": 0,
+        "bundleTotal": 0,
+        "totalBundles": 0,
+        "bundledWallets": 0,
+        "bundleRemaining": 100,
+        "bundledHoldingPct": 0
+      }
+    }
+  },
+  {
+    "timestamp": 1766153923681,
+    "type": "scanProgress",
+    "data": {
+      "wallets": [],
+      "analytics": {
+        "averageAge": 0,
+        "totalFunded": 0,
+        "totalInvested": 0,
+        "totalFreshWallets": 0,
+        "highSuspicionCount": 0
+      },
+      "analyzed_at": "2025-12-19T14:18:30.582Z"
+    }
+  },
+  {
+    "timestamp": 1766153923730,
+    "type": "scanProgress",
+    "data": {
+      "wallets": [],
+      "analytics": {
+        "averageROI": 0,
+        "megaWhales": 0,
+        "totalValue": 0,
+        "largeWhales": 0,
+        "totalWhales": 0,
+        "mediumWhales": 0,
+        "totalInvested": 0,
+        "totalSupplyPct": 0,
+        "totalSupplyAmount": 0,
+        "totalPortfolioValue": 0
+      },
+      "analyzed_at": "2025-12-19T14:18:30.454Z"
+    }
+  },
+  {
+    "timestamp": 1766153925425,
+    "type": "scanStatus"
+  },
+  {
+    "timestamp": 1766153935035,
+    "type": "priceUpdate",
+    "data": {
+      "price": 0.000003516313566684164,
+      "poolId": "11111111111111111111111111111111",
+      "volume": 0,
+      "timestamp": 1766153935034
+    }
+  },
+  {
+    "timestamp": 1766153935035,
+    "type": "priceUpdate",
+    "data": {
+      "price": 0.000003516313566684164,
+      "poolId": "11111111111111111111111111111111",
+      "volume": 0,
+      "timestamp": 1766153935034
+    }
+  }
+]

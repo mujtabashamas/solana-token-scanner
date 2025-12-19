@@ -1,19 +1,16 @@
 # Token-Data-App (Token Scanner)
 
-Real-time token data streaming service with WebSocket support and integrated token analysis for Solana tokens.
+Real-time token data streaming service with WebSocket support for Solana tokens.
 
 ---
 
 ## 📖 Overview
 
-This service provides real-time token data to clients via WebSocket connections. It efficiently manages subscriptions to Solana Tracker data streams, serves multiple clients from a single data source per token, and provides comprehensive token analysis through 9 integrated scanner modules.
+This service provides real-time token data to clients via WebSocket connections. It efficiently manages subscriptions to Solana Tracker data streams and serves multiple clients from a single data source per token.
 
 ### Key Features
 
 - **Real-time Updates**: 8 different WebSocket streams per token
-- **Token Scanner**: 9 analysis modules (bundles, holders, whales, KOLs, etc.)
-- **Intelligent Caching**: LRU cache with priority-based scan scheduling
-- **Rate Limiting**: Built-in API rate limiting with retry logic
 - **Efficient Resource Usage**: Single subscription per token, shared across all clients
 - **Memory Retention**: 5-minute cache for tokens after clients disconnect
 - **Periodic Data**: Chart data, top traders, and holders fetched every 15 seconds
@@ -44,11 +41,6 @@ npm run dev
 ```bash
 # Test WebSocket connection
 npm run test:ws
-
-# Scanner tests
-npm run test:scanner          # Unit tests
-npm run test:scanner:integration  # Integration tests
-npm run test:scanner:all      # All scanner tests
 
 # See test/ folder for more options
 ```
@@ -104,78 +96,7 @@ npm run test:scanner:all      # All scanner tests
 │   - Holders                      │
 │   - Fetched every 15s            │
 └──────────────────────────────────┘
-
-       +
-
-┌──────────────────────────────────┐
-│   Token Scanner Service          │
-│   - 9 analysis modules           │
-│   - Bundle/sniper detection      │
-│   - Top holder analysis          │
-│   - Whale/KOL tracking           │
-│   - Auto-scan on subscribe       │
-└──────────────────────────────────┘
 ```
-
----
-
-## 🔍 Token Scanner
-
-The integrated token scanner automatically analyzes tokens when clients subscribe via WebSocket.
-
-### Scanner Modules
-
-| Module | Description |
-|--------|-------------|
-| `bundle-checker` | Bundle/sniper/insider detection |
-| `top-holders` | Top holder analysis with realized/unrealized PnL |
-| `early-buyers` | Early buyer detection and status |
-| `fresh-wallets` | Fresh wallet identification |
-| `whale-wallets` | Whale wallet tracking |
-| `kol-wallets` | Key Opinion Leader wallet detection |
-| `tracked-wallets` | User-tracked wallet monitoring |
-| `dev-history` | Developer token creation history |
-| `similar-tokens` | Similar token detection |
-
-### Scanner API Endpoints
-
-```bash
-# Scan a token
-POST /api/scanner/scan
-{"tokenAddress": "So111..."}
-
-# Get scan results
-GET /api/scanner/results/:tokenAddress
-
-# Check active scans
-GET /api/scanner/active
-
-# Get scanner metrics
-GET /api/scanner/metrics
-
-# Health check
-GET /api/scanner/health
-```
-
-### WebSocket Scan Events
-
-When subscribed to a token, clients receive `scanStatus` events:
-
-```javascript
-{
-  type: "scanStatus",
-  tokenAddress: "So111...",
-  status: "completed", // scanning | completed | failed
-  scanResults: {
-    bundle_data: { /* ... */ },
-    top_holder_wallets: [ /* ... */ ],
-    early_buyer_wallets: [ /* ... */ ],
-    // ... other module results
-  }
-}
-```
-
-**📚 Full documentation: [docs/TOKEN_SCANNER_INTEGRATION.md](docs/TOKEN_SCANNER_INTEGRATION.md)**
 
 ---
 
@@ -207,26 +128,25 @@ token-data-app/
 ├── src/
 │   ├── config/                 # Configuration
 │   ├── controllers/            # API controllers
-│   ├── entities/               # TypeORM entities
-│   │   └── token-scan.entity.js  # Scanner results entity
 │   ├── services/               # Business logic
 │   │   ├── websocket.service.js              # WebSocket server
 │   │   ├── token-stream-manager.service.js   # Subscription manager
 │   │   ├── websocket-token-updater.service.js # Solana Tracker subs
 │   │   ├── periodic-token-data.service.js    # Periodic data fetcher
 │   │   ├── event-emitter.service.js          # Event system
-│   │   ├── token.service.js                  # Token data API
-│   │   ├── token-scanner.service.js          # Scanner orchestration
-│   │   ├── scan-cache-manager.service.js     # LRU cache manager
-│   │   └── scanner-metrics.service.js        # Metrics & rate limiting
-│   └── routes/                 # API routes
-├── docs/                       # Documentation
-│   ├── TOKEN_SCANNER_INTEGRATION.md  # Scanner integration guide
-│   └── SCANNER_API_REFERENCE.md      # Complete API reference
+│   │   └── token.service.js                  # Token data API
+│   ├── routes/                 # API routes
+│   └── test/                   # Old test files
 └── test/                       # Test suite
     ├── test-websocket.js       # Main WebSocket test
-    ├── test-token-scanner.js   # Scanner unit tests
-    ├── test-scanner-integration.js # Scanner integration tests
+    ├── data/                   # Test output (gitignored)
+    │   └── .gitignore
+    ├── docs/                   # Documentation
+    │   ├── INDEX.md
+    │   ├── WEBSOCKET_SUBSCRIPTIONS_AND_EMISSIONS.md
+    │   ├── TOKEN_WEBSOCKET_ANALYSIS.md
+    │   ├── STREAMING_DATA_IMPLEMENTATION.md
+    │   └── TEST_README.md
     └── README.md               # Test guide
 ```
 
@@ -262,11 +182,9 @@ const CONFIG = {
 
 ## 📚 Documentation
 
-Comprehensive documentation is available in the `docs/` folder:
+Comprehensive documentation is available in the `test/docs/` folder:
 
-- **[docs/TOKEN_SCANNER_INTEGRATION.md](docs/TOKEN_SCANNER_INTEGRATION.md)** - Scanner integration guide
-- **[docs/SCANNER_API_REFERENCE.md](docs/SCANNER_API_REFERENCE.md)** - Complete REST & Service API reference
-- **[test/docs/INDEX.md](test/docs/INDEX.md)** - Test documentation index
+- **[test/docs/INDEX.md](test/docs/INDEX.md)** - Documentation index
 - **[test/docs/WEBSOCKET_SUBSCRIPTIONS_AND_EMISSIONS.md](test/docs/WEBSOCKET_SUBSCRIPTIONS_AND_EMISSIONS.md)** - Complete WebSocket event reference
 - **[test/docs/TOKEN_WEBSOCKET_ANALYSIS.md](test/docs/TOKEN_WEBSOCKET_ANALYSIS.md)** - Architecture deep-dive
 - **[test/docs/STREAMING_DATA_IMPLEMENTATION.md](test/docs/STREAMING_DATA_IMPLEMENTATION.md)** - Implementation details
@@ -355,9 +273,6 @@ npm run test:ws:old    # Old WebSocket test
 npm run test:chart     # Test chart data
 npm run test:frontend  # Frontend integration test
 npm run test:cleanup   # Token cleanup timing test
-npm run test:scanner   # Scanner unit tests
-npm run test:scanner:integration  # Scanner integration tests
-npm run test:scanner:all          # All scanner tests
 npm run live           # Live data viewer
 npm run live:chart     # Live chart viewer
 ```

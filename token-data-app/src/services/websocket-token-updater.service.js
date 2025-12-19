@@ -4,6 +4,8 @@ const CONFIG = require("../config");
 const tokenStreamManager = require("./token-stream-manager.service");
 const tokenScannerEvents = require("./event-emitter.service");
 const tokenService = require("./token.service");
+const tokenAlerts = require("./token-alerts.service");
+const { scannerRealtimeBridge } = require("./scanner-realtime-bridge.service");
 const { createLogger } = require("../utils/logger");
 const {
   handleTransactionData,
@@ -17,7 +19,6 @@ const {
   logStatsUpdate,
   logHoldersUpdate,
 } = require("../utils/update-handlers");
-const { scannerRealtimeBridge } = require("./scanner-realtime-bridge.service");
 
 // Initialize logger
 const logger = createLogger("WEBSOCKET-TOKEN-UPDATER");
@@ -334,9 +335,6 @@ class TokenScannerWebSocketUpdater {
       // Update tracking
       this.activeSubscriptions.delete(tokenAddress);
       this.updateSubscriptionStats(subscriptions, -1);
-      
-      // Clear scanner bridge index for this token
-      scannerRealtimeBridge.clearTokenIndex(tokenAddress);
 
       return true;
     } catch (error) {
@@ -371,6 +369,9 @@ class TokenScannerWebSocketUpdater {
           transaction
         );
         this.broadcastUpdate(tokenAddress, "transactionUpdate", enrichedTransaction);
+
+        // Process alerts even without metadata
+        tokenAlerts.processTransaction(tokenAddress, transaction);
         return;
       }
 
@@ -398,6 +399,9 @@ class TokenScannerWebSocketUpdater {
 
       // Store in cache
       storeTransactionInCache(tokenMetadata, enhancedTransaction, tokenAddress);
+
+      // Process transaction for alerts (whale activity, etc.)
+      tokenAlerts.processTransaction(tokenAddress, enhancedTransaction);
 
       // Broadcast update
       this.broadcastUpdate(
@@ -433,6 +437,9 @@ class TokenScannerWebSocketUpdater {
       this.updateActivity();
 
       logPrimaryUpdate(tokenAddress, tokenData);
+
+      // Process alerts (migration, liquidity, risks, price movements)
+      tokenAlerts.processPrimaryUpdate(tokenAddress, tokenData);
 
       // Broadcast the full primary update
       this.broadcastUpdate(tokenAddress, "primaryUpdate", tokenData);
@@ -492,13 +499,15 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logSnipersUpdate(tokenAddress, sniperData);
-      
+
       // Update scanner bridge with new snipers
-      const snipers = Array.isArray(sniperData) ? sniperData : sniperData?.snipers || [];
-      if (snipers.length > 0) {
-        scannerRealtimeBridge.handleLiveSniperUpdate(tokenAddress, snipers);
+      if (sniperData && Array.isArray(sniperData.snipers)) {
+        scannerRealtimeBridge.handleLiveSniperUpdate(tokenAddress, sniperData.snipers);
       }
-      
+
+      // Process alerts for sniper activity
+      tokenAlerts.processSnipersUpdate(tokenAddress, sniperData);
+
       this.broadcastUpdate(tokenAddress, "snipers", sniperData);
       this.updateStats();
     } catch (error) {
@@ -518,13 +527,15 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logInsidersUpdate(tokenAddress, insiderData);
-      
+
       // Update scanner bridge with new insiders
-      const insiders = Array.isArray(insiderData) ? insiderData : insiderData?.insiders || [];
-      if (insiders.length > 0) {
-        scannerRealtimeBridge.handleLiveInsiderUpdate(tokenAddress, insiders);
+      if (insiderData && Array.isArray(insiderData.insiders)) {
+        scannerRealtimeBridge.handleLiveInsiderUpdate(tokenAddress, insiderData.insiders);
       }
-      
+
+      // Process alerts for insider activity
+      tokenAlerts.processInsidersUpdate(tokenAddress, insiderData);
+
       this.broadcastUpdate(tokenAddress, "insiders", insiderData);
       this.updateStats();
     } catch (error) {
@@ -544,6 +555,10 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logDevHoldingUpdate(tokenAddress, devData);
+
+      // Process alerts for dev wallet activity
+      tokenAlerts.processDevUpdate(tokenAddress, devData);
+
       this.broadcastUpdate(tokenAddress, "devHolding", devData);
       this.updateStats();
     } catch (error) {
@@ -563,13 +578,6 @@ class TokenScannerWebSocketUpdater {
     try {
       this.updateActivity();
       logTop10Update(tokenAddress, top10Data);
-      
-      // Update scanner bridge with top holders data
-      const holders = Array.isArray(top10Data) ? top10Data : top10Data?.holders || top10Data?.wallets || [];
-      if (holders.length > 0) {
-        scannerRealtimeBridge.handleHoldersUpdate(tokenAddress, holders);
-      }
-      
       this.broadcastUpdate(tokenAddress, "top10Update", top10Data);
       this.updateStats();
     } catch (error) {
