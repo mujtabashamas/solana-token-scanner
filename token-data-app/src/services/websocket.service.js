@@ -233,10 +233,6 @@ const handleClientMessage = async (clientId, msg) => {
         await handleGetWatchlist(clientId, parsedMessage);
         break;
 
-      case "requestScan":
-        await handleRequestScanMessage(clientId, parsedMessage);
-        break;
-
       case "mockTransaction":
         // Handle mock transaction for testing - enrich and broadcast
         await handleMockTransactionMessage(clientId, parsedMessage);
@@ -340,43 +336,30 @@ const handleSubscribeMessage = async (clientId, message) => {
       // Start scanning if this is the first client and scan is not already active
       if (isFirstClient && !isScanActive) {
         console.log(
-          `[TOKEN-SCANNER-WS] 🚀 First client subscribed to ${tokenAddress.slice(0, 8)}..., starting scan`
+          `[TOKEN-SCANNER-WS] First client subscribed to ${tokenAddress.slice(0, 8)}..., starting scan`
         );
 
         // Start scan asynchronously (don't wait)
-        // Force rescan to ensure we get real-time module progress events
-        tokenScanner.scanToken(tokenAddress, { skipIfActive: true, forceRescan: true })
+        tokenScanner.scanToken(tokenAddress, { skipIfActive: true })
           .then((result) => {
-            console.log(
-              `[TOKEN-SCANNER-WS] ✅ Scan completed for ${tokenAddress.slice(0, 8)}...`,
-              { status: result.status }
-            );
-            // Note: Individual module events are already broadcast via event emitter
-            // This just broadcasts the final status
-            if (result.status === 'success' || result.status === 'completed') {
-              broadcastScanStatus(tokenAddress, {
-                status: 'completed',
-                scanResults: result.scanResults,
-                message: result.message,
-              });
-            }
+            // Broadcast scan completion to all clients
+            broadcastScanStatus(tokenAddress, {
+              status: result.status,
+              scanResults: result.scanResults,
+              message: result.message,
+            });
           })
           .catch((error) => {
             console.error(
-              `[TOKEN-SCANNER-WS] ❌ Scan failed for ${tokenAddress.slice(0, 8)}...`,
+              `[TOKEN-SCANNER-WS] Scan failed for ${tokenAddress}:`,
               error
             );
             broadcastScanStatus(tokenAddress, {
-              status: "failed",
+              status: "error",
               error: error.message,
               message: "Scan failed",
             });
           });
-      } else {
-        console.log(
-          `[TOKEN-SCANNER-WS] ℹ️  Scan not triggered for ${tokenAddress.slice(0, 8)}...`,
-          { isFirstClient, isScanActive, scanResults: !!scanResults }
-        );
       }
 
       // Send structured initial data separately
@@ -626,216 +609,6 @@ const handleRequestUpdateMessage = async (clientId, message) => {
       JSON.stringify({
         type: "error",
         message: "Update request failed",
-      })
-    );
-  }
-};
-
-/**
- * Handle requestScan message - client-triggered token scan
- * Allows clients to request a fresh scan of a token's scanner data
- * 
- * Message format:
- * { type: 'requestScan', tokenAddress: string, modules?: string[], forceRescan?: boolean }
- * 
- * @param {string} clientId - Client identifier
- * @param {Object} message - Parsed message
- */
-const handleRequestScanMessage = async (clientId, message) => {
-  const { tokenAddress, modules, forceRescan = false } = message;
-  const client = clients.get(clientId);
-
-  if (!tokenAddress || !client) {
-    client?.ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Missing tokenAddress for scan request",
-      })
-    );
-    return;
-  }
-
-  // Validate token address format
-  if (!isValidSolanaAddress(tokenAddress)) {
-    client.ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Invalid token address format",
-      })
-    );
-    return;
-  }
-
-  try {
-    console.log(
-      `[TOKEN-SCANNER-WS] Scan requested by client ${clientId} for token ${tokenAddress.slice(
-        0,
-        8
-      )}...${modules ? ` modules: ${modules.join(", ")}` : " (all modules)"}${forceRescan ? " (force)" : ""}`
-    );
-
-    // Check if scan is already in progress
-    const isScanActive = tokenScanner.isScanActive(tokenAddress);
-    if (isScanActive && !forceRescan) {
-      client.ws.send(
-        JSON.stringify({
-          type: "scanRequestResponse",
-          tokenAddress,
-          status: "already_scanning",
-          message: "Scan already in progress for this token",
-          timestamp: Date.now(),
-        })
-      );
-      return;
-    }
-
-    // Rate limiting check using cache manager
-    const cacheStats = tokenScanner.getCacheStats();
-
-    // Check if client is rate-limited (simple per-client rate limiting)
-    const now = Date.now();
-    const clientScanTracking = client.scanRequests || {};
-    const lastScanRequest = clientScanTracking[tokenAddress] || 0;
-    const MIN_CLIENT_SCAN_INTERVAL = 30000; // 30 seconds between scan requests per client per token
-
-    if (now - lastScanRequest < MIN_CLIENT_SCAN_INTERVAL && !forceRescan) {
-      const waitTime = Math.ceil((MIN_CLIENT_SCAN_INTERVAL - (now - lastScanRequest)) / 1000);
-      client.ws.send(
-        JSON.stringify({
-          type: "scanRequestResponse",
-          tokenAddress,
-          status: "rate_limited",
-          message: `Please wait ${waitTime}s before requesting another scan for this token`,
-          timestamp: Date.now(),
-        })
-      );
-      return;
-    }
-
-    // Update client scan tracking
-    if (!client.scanRequests) client.scanRequests = {};
-    client.scanRequests[tokenAddress] = now;
-
-    // Send acknowledgment
-    client.ws.send(
-      JSON.stringify({
-        type: "scanRequestResponse",
-        tokenAddress,
-        status: "accepted",
-        message: "Scan request accepted, starting scan...",
-        timestamp: Date.now(),
-      })
-    );
-
-    // Broadcast scan started to all clients watching this token
-    broadcastScanStatus(tokenAddress, {
-      status: "scanning",
-      message: "Token scan started",
-      requestedBy: clientId.slice(0, 8) + "...",
-      modules: modules || ["all"],
-    });
-
-    // Start the scan asynchronously
-    tokenScanner.scanToken(tokenAddress, {
-      forceRescan: forceRescan || false,
-      skipIfActive: !forceRescan,
-      modulesToRun: modules || undefined, // Future: selective module scanning
-    })
-      .then((result) => {
-        console.log(
-          `[TOKEN-SCANNER-WS] Scan completed for ${tokenAddress.slice(0, 8)}... status: ${result.status}`
-        );
-
-        // Broadcast scan completion with results
-        broadcastScanStatus(tokenAddress, {
-          status: result.status === "success" ? "completed" : result.status,
-          scanResults: result.scanResults || result.scanData,
-          message: result.message,
-        });
-      })
-      .catch((error) => {
-        console.error(
-          `[TOKEN-SCANNER-WS] Scan failed for ${tokenAddress.slice(0, 8)}...:`,
-          error.message
-        );
-
-        // Broadcast scan failure
-        broadcastScanStatus(tokenAddress, {
-          status: "failed",
-          error: error.message,
-          message: "Scan failed",
-        });
-      });
-
-  } catch (error) {
-    console.error(
-      `[TOKEN-SCANNER-WS] Error handling scan request from ${clientId}:`,
-      error
-    );
-    client.ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Scan request failed",
-      })
-    );
-  }
-};
-
-/**
- * Handle mock transaction message (for testing enrichment)
- * @param {string} clientId - Client identifier
- * @param {Object} message - Parsed message with tokenAddress and transaction data
- */
-const handleMockTransactionMessage = async (clientId, message) => {
-  const { tokenAddress, data } = message;
-  const client = clients.get(clientId);
-
-  if (!tokenAddress || !data || !client) {
-    client?.ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Missing tokenAddress or data for mock transaction",
-      })
-    );
-    return;
-  }
-
-  try {
-    console.log(
-      `[TOKEN-SCANNER-WS] Mock transaction from ${clientId} for ${tokenAddress.slice(0, 8)}... wallet: ${data.wallet?.slice(0, 12)}...`
-    );
-
-    // Enrich the transaction through the bridge service
-    const enrichedTx = scannerRealtimeBridge.enrichTransaction(tokenAddress, data);
-    
-    console.log(
-      `[TOKEN-SCANNER-WS] Enriched mock tx: wallet=${data.wallet?.slice(0, 12)}... tags=${JSON.stringify(enrichedTx.walletTags || {})}`
-    );
-
-    // Broadcast to all clients watching this token
-    broadcastTransactionUpdate(tokenAddress, enrichedTx);
-    console.log(`[TOKEN-SCANNER-WS] Broadcasted mock transaction to clients`);
-
-    // Also send confirmation back to the sender
-    client.ws.send(
-      JSON.stringify({
-        type: "mockTransactionAck",
-        tokenAddress,
-        wallet: data.wallet,
-        enriched: !!enrichedTx.walletTags && Object.values(enrichedTx.walletTags).some(v => v === true),
-        timestamp: Date.now(),
-      })
-    );
-
-  } catch (error) {
-    console.error(
-      `[TOKEN-SCANNER-WS] Error processing mock transaction from ${clientId}:`,
-      error
-    );
-    client.ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Failed to process mock transaction",
       })
     );
   }
@@ -1319,50 +1092,17 @@ const startPeriodicTokenUpdates = (tokenAddress) => {
  * @param {string} tokenAddress - Token address
  * @param {object} scanStatus - Scan status data
  */
-const broadcastScanStatus = async (tokenAddress, scanStatus) => {
+const broadcastScanStatus = (tokenAddress, scanStatus) => {
   const tokenClients = tokenStreamManager.getTokenClients(tokenAddress);
 
-  console.log(`[TOKEN-SCANNER-WS] 📤 Broadcasting scan status`, {
-    tokenAddress: tokenAddress?.slice(0, 8) + '...',
-    status: scanStatus.status,
-    clientCount: tokenClients.size,
-  });
-
   if (tokenClients.size === 0) {
-    console.log(`[TOKEN-SCANNER-WS] ⚠️  No clients watching token ${tokenAddress?.slice(0, 8)}...`);
     return;
-  }
-
-  // If scan is completed, fetch the full scan data from database
-  let fullScanData = scanStatus.scanResults;
-  if (scanStatus.status === 'completed' && !fullScanData) {
-    try {
-      const scanData = await tokenScanner.getScanResults(tokenAddress);
-      if (scanData) {
-        fullScanData = {
-          bundle_data: scanData.bundle_data,
-          tracked_wallets: scanData.tracked_wallets,
-          kol_wallets: scanData.kol_wallets,
-          whale_wallets: scanData.whale_wallets,
-          fresh_wallets: scanData.fresh_wallets,
-          top_holder_wallets: scanData.top_holder_wallets,
-          early_buyer_wallets: scanData.early_buyer_wallets,
-          dev_tokens_history: scanData.dev_tokens_history,
-          similar_tokens: scanData.similar_tokens,
-        };
-      }
-    } catch (error) {
-      console.error(`[TOKEN-SCANNER-WS] Error fetching scan data:`, error);
-    }
   }
 
   const message = JSON.stringify({
     type: "scanStatus",
     tokenAddress,
-    status: scanStatus.status,
-    message: scanStatus.message,
-    error: scanStatus.error,
-    scanResults: fullScanData,
+    ...scanStatus,
     timestamp: Date.now(),
   });
 
@@ -1409,14 +1149,8 @@ const broadcastScanStatus = async (tokenAddress, scanStatus) => {
 
 /**
  * Broadcast scan module progress to all clients watching a token
- * Provides real-time updates as each scanner module completes
  * @param {string} tokenAddress - Token address
  * @param {object} moduleProgress - Module progress data
- * @param {string} moduleProgress.module - Module name (e.g., 'bundle-checker')
- * @param {string} moduleProgress.resultKey - Result key (e.g., 'bundle_data')
- * @param {number} moduleProgress.duration - Time taken in ms
- * @param {boolean} moduleProgress.success - Whether module succeeded
- * @param {string} [moduleProgress.error] - Error message if failed
  */
 const broadcastScanModuleProgress = async (tokenAddress, moduleProgress) => {
   const tokenClients = tokenStreamManager.getTokenClients(tokenAddress);
@@ -1452,10 +1186,10 @@ const broadcastScanModuleProgress = async (tokenAddress, moduleProgress) => {
     tokenAddress,
     module: moduleProgress.module,
     resultKey: moduleProgress.resultKey,
-    status: moduleProgress.success ? "completed" : "failed",
     duration: moduleProgress.duration,
-    error: moduleProgress.error || null,
-    data: moduleData,
+    success: moduleProgress.success,
+    error: moduleProgress.error,
+    data: moduleData, // Include the actual module data if available
     timestamp: Date.now(),
   });
 
@@ -1478,7 +1212,7 @@ const broadcastScanModuleProgress = async (tokenAddress, moduleProgress) => {
       }
     } catch (error) {
       console.error(
-        `[TOKEN-SCANNER-WS] Error sending scan progress to client ${clientId}:`,
+        `[TOKEN-SCANNER-WS] Error sending module progress to client ${clientId}:`,
         error
       );
       deadClients.add(clientId);
@@ -1490,74 +1224,12 @@ const broadcastScanModuleProgress = async (tokenAddress, moduleProgress) => {
     handleClientDisconnect(clientId);
   }
 
-  if (successCount > 0) {
-    console.log(
-      `[TOKEN-SCANNER-WS] ✅ Broadcasted module progress (${moduleProgress.module}) to ${successCount} clients`
-    );
-  }
-};
-
-/**
- * Broadcast scan data update for a specific module
- * Used when a module's data is refreshed (e.g., during reactive scanning)
- * @param {string} tokenAddress - Token address
- * @param {string} moduleName - Module name (e.g., 'fresh_wallets')
- * @param {object} data - Updated module data
- */
-const broadcastScanDataUpdate = (tokenAddress, moduleName, data) => {
-  const tokenClients = tokenStreamManager.getTokenClients(tokenAddress);
-
-  if (tokenClients.size === 0) {
-    return;
-  }
-
-  const message = JSON.stringify({
-    type: "scanUpdate",
-    tokenAddress,
-    module: moduleName,
-    data,
-    timestamp: Date.now(),
-  });
-
-  let successCount = 0;
-  const deadClients = new Set();
-
-  for (const clientId of tokenClients) {
-    const client = clients.get(clientId);
-    if (!client || !client.ws) {
-      deadClients.add(clientId);
-      continue;
-    }
-
-    try {
-      if (client.ws.readyState === client.ws.OPEN) {
-        client.ws.send(message);
-        successCount++;
-      } else {
-        deadClients.add(clientId);
-      }
-    } catch (error) {
-      console.error(
-        `[TOKEN-SCANNER-WS] Error sending scan update to client ${clientId}:`,
-        error
-      );
-      deadClients.add(clientId);
-    }
-  }
-
-  // Clean up dead clients
-  for (const clientId of deadClients) {
-    handleClientDisconnect(clientId);
-  }
-
-  if (successCount > 0) {
-    console.log(
-      `[TOKEN-SCANNER-WS] Broadcasted scan update (${moduleName}) for token ${tokenAddress.slice(
-        0,
-        8
-      )}... to ${successCount} clients`
-    );
-  }
+  console.log(
+    `[TOKEN-SCANNER-WS] 📨 Broadcasted module progress for ${tokenAddress.slice(
+      0,
+      8
+    )}... (${moduleProgress.module}) to ${successCount} clients`
+  );
 };
 
 /**
@@ -1577,11 +1249,6 @@ const setupEventListeners = () => {
   // Listen for scan status updates and broadcast to WebSocket clients
   tokenScannerEvents.on("scanStatusUpdate", (payload) => {
     const { tokenAddress, status, scanResults, error, message } = payload;
-    console.log(`[TOKEN-SCANNER-WS] 📨 Received scanStatusUpdate event`, {
-      tokenAddress: tokenAddress?.slice(0, 8) + '...',
-      status,
-      message,
-    });
     broadcastScanStatus(tokenAddress, {
       status,
       scanResults,
@@ -1590,8 +1257,7 @@ const setupEventListeners = () => {
     });
   });
 
-  // Listen for individual scan module completion events
-  // Broadcasts real-time progress updates as each module completes
+  // Listen for scan module completion events
   tokenScannerEvents.on("scanModuleCompleted", (payload) => {
     const { tokenAddress, module, resultKey, duration, success, error } = payload;
 
@@ -2135,39 +1801,7 @@ const sendStructuredInitialData = async (clientId, tokenAddress) => {
       holdersChartData,
     } = structuredDataResult.data;
 
-    // Fetch scan data from cache (fast, non-blocking)
-    let scanData = null;
-    let scanStatus = null;
-    try {
-      const cachedScan = await tokenScanner.getScanDataFromCache(tokenAddress);
-      if (cachedScan && cachedScan.data) {
-        scanData = cachedScan.data;
-        scanStatus = {
-          status: cachedScan.stale ? "stale" : "completed",
-          source: cachedScan.source,
-          lastScan: cachedScan.lastScan,
-          scanCount: cachedScan.scanCount,
-        };
-      } else {
-        // Check if scan is in progress
-        const isScanActive = tokenScanner.isScanActive(tokenAddress);
-        scanStatus = {
-          status: isScanActive ? "scanning" : "pending",
-          source: null,
-          lastScan: null,
-          scanCount: 0,
-        };
-      }
-    } catch (error) {
-      console.error(
-        `[TOKEN-SCANNER-WS] Error fetching scan data for init-token:`,
-        error.message
-      );
-      scanStatus = { status: "error", error: error.message };
-    }
-
     // 0. Send complete initial data in one message (init-token)
-    // Now includes scanData and scanStatus for immediate display
     client.ws.send(
       JSON.stringify({
         type: "init-token",
@@ -2179,9 +1813,6 @@ const sendStructuredInitialData = async (clientId, tokenAddress) => {
           topTradersData,
           holdersData,
           holdersChartData,
-          // Scanner data included in init-token
-          scanData,
-          scanStatus,
         },
         timestamp: Date.now(),
       })
@@ -2889,6 +2520,66 @@ const closeWebSocket = async () => {
   } catch (error) {
     console.error("[TOKEN-SCANNER-WS] WebSocket Close Error:", error);
     throw error;
+  }
+};
+
+/**
+ * Handle mock transaction message (for testing enrichment)
+ * @param {string} clientId - Client identifier
+ * @param {Object} message - Parsed message with tokenAddress and transaction data
+ */
+const handleMockTransactionMessage = async (clientId, message) => {
+  const { tokenAddress, data } = message;
+  const client = clients.get(clientId);
+
+  if (!tokenAddress || !data || !client) {
+    client?.ws.send(
+      JSON.stringify({
+        type: "error",
+        message: "Missing tokenAddress or data for mock transaction",
+      })
+    );
+    return;
+  }
+
+  try {
+    console.log(
+      `[TOKEN-SCANNER-WS] Mock transaction from ${clientId} for ${tokenAddress.slice(0, 8)}... wallet: ${data.wallet?.slice(0, 12)}...`
+    );
+
+    // Enrich the transaction through the bridge service
+    const enrichedTx = scannerRealtimeBridge.enrichTransaction(tokenAddress, data);
+    
+    console.log(
+      `[TOKEN-SCANNER-WS] Enriched mock tx: wallet=${data.wallet?.slice(0, 12)}... tags=${JSON.stringify(enrichedTx.walletTags || {})}`
+    );
+
+    // Broadcast to all clients watching this token
+    broadcastTransactionUpdate(tokenAddress, enrichedTx);
+    console.log(`[TOKEN-SCANNER-WS] Broadcasted mock transaction to clients`);
+
+    // Also send confirmation back to the sender
+    client.ws.send(
+      JSON.stringify({
+        type: "mockTransactionAck",
+        tokenAddress,
+        wallet: data.wallet,
+        enriched: !!enrichedTx.walletTags && Object.values(enrichedTx.walletTags).some(v => v === true),
+        timestamp: Date.now(),
+      })
+    );
+
+  } catch (error) {
+    console.error(
+      `[TOKEN-SCANNER-WS] Error processing mock transaction from ${clientId}:`,
+      error
+    );
+    client.ws.send(
+      JSON.stringify({
+        type: "error",
+        message: "Failed to process mock transaction",
+      })
+    );
   }
 };
 

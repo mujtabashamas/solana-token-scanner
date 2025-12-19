@@ -1,0 +1,17 @@
+{
+  "timestamp": 1766153935118,
+  "type": "top10Update",
+  "data": {
+    "holders": [
+      {
+        "address": "11111111111111111111111111111111",
+        "balance": 1745747.638599,
+        "percentage": 0.1746
+      }
+    ],
+    "previousPercentage": 0.1742,
+    "timestamp": 1766153934993,
+    "token": "11111111111111111111111111111111",
+    "totalPercentage": 0.1746
+  }
+}

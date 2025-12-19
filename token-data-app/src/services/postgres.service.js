@@ -1,7 +1,7 @@
 const { DataSource } = require("typeorm");
-const { Client } = require("pg"); // <-- Add this
+const { Client } = require("pg");
 const config = require("../config");
-const fs = require("fs");
+
 // Import entity schemas
 const Token = require("../entities/token.entity");
 const HolderAnalytics = require("../entities/holder-analytics.entity");
@@ -10,13 +10,33 @@ const KolsWallets = require("../entities/kols-wallets.entity");
 const TokenScan = require("../entities/token-scan.entity");
 const Preset = require("../entities/preset.entity");
 
-// Split your env into two URL vars:
-const MASTER_URL = config.DB.POSTGRES_MASTER_URL; // e.g. app-aurora-db.cluster-...amazonaws.com
-const REPLICA_URL = config.DB.POSTGRES_REPLICA_URL; // e.g. app-aurora-db.cluster-ro-...amazonaws.com
+/**
+ * Build database URL from base URL and database name
+ * Supports two patterns:
+ * 1. New: POSTGRES_MASTER_URL (base) + POSTGRES_MAIN_DB (db name)
+ * 2. Legacy: POSTGRES_MASTER_URL already contains /db_name
+ */
+function buildDatabaseUrl(baseUrl, dbName) {
+  if (!baseUrl) return null;
 
-// Determine if SSL should be used (disable for localhost)
-const isLocalhost = MASTER_URL && (MASTER_URL.includes('localhost') || MASTER_URL.includes('127.0.0.1'));
-const sslConfig = isLocalhost ? false : { rejectUnauthorized: false };
+  if (dbName) {
+    const cleanBase = baseUrl.replace(/\/$/, "");
+    const hasDbInUrl = cleanBase.split("/").length > 3;
+    if (hasDbInUrl) {
+      console.log("📦 Using legacy URL pattern (db name in URL)");
+      return cleanBase;
+    }
+    console.log(`📦 Using new URL pattern: ${cleanBase}/${dbName}`);
+    return `${cleanBase}/${dbName}`;
+  }
+
+  return baseUrl;
+}
+
+// Build URLs
+const MAIN_DB = config.DB.POSTGRES_MAIN_DB;
+const MASTER_URL = buildDatabaseUrl(config.DB.POSTGRES_MASTER_URL, MAIN_DB);
+const REPLICA_URL = buildDatabaseUrl(config.DB.POSTGRES_REPLICA_URL, MAIN_DB);
 
 // Normal AppDataSource (used AFTER database exists)
 let AppDataSource;
@@ -38,18 +58,18 @@ if (config.DB.POSTGRES_REPLICA_URL && config.DB.POSTGRES_REPLICA_URL !== "") {
     replication: {
       master: {
         url: MASTER_URL,
-        ssl: sslConfig,
+        ssl: { rejectUnauthorized: false },
       },
       slaves: [
         {
           url: REPLICA_URL,
-          ssl: sslConfig,
+          ssl: { rejectUnauthorized: false },
         },
       ],
     },
     synchronize: true,
     logging: false,
-    ssl: sslConfig,
+    ssl: { rejectUnauthorized: false },
     entities: [
       Token,
       HolderAnalytics,
@@ -66,7 +86,7 @@ if (config.DB.POSTGRES_REPLICA_URL && config.DB.POSTGRES_REPLICA_URL !== "") {
     url: MASTER_URL,
     synchronize: true,
     logging: false,
-    ssl: sslConfig,
+    ssl: { rejectUnauthorized: false },
     entities: [
       Token,
       HolderAnalytics,
@@ -107,7 +127,7 @@ const createDatabaseIfNotExists = async (retries = 5) => {
   for (let attempt = 0; attempt < retries; attempt++) {
     const client = new Client({
       connectionString: MASTER_URL.replace(databaseName, "postgres"),
-      ssl: sslConfig,
+      ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 60000, // 60s timeout for Aurora Serverless
     });
 

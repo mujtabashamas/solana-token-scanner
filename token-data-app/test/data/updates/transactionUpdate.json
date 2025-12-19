@@ -1,0 +1,53 @@
+{
+  "timestamp": 1766153911747,
+  "type": "transactionUpdate",
+  "data": {
+    "tx": "38s4fMJaakJRbQWH7WmJdAvTwkmPad1pL4hEURK2uXAkauTmd3ffZAGgsrqVSZ2ZjTe7Sez4ruzdco5tYetwHWeF",
+    "amount": 1745747.638599,
+    "priceUsd": 0.0000035258590458933622,
+    "solVolume": 0.048925353975845715,
+    "volume": 6.15526010340126,
+    "type": "buy",
+    "wallet": "11111111111111111111111111111111",
+    "time": 1766153911627,
+    "program": "pump",
+    "token": {
+      "from": {
+        "name": "Wrapped SOL",
+        "symbol": "SOL",
+        "image": "https://image.solanatracker.io/proxy?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolana-labs%2Ftoken-list%2Fmain%2Fassets%2Fmainnet%2FSo11111111111111111111111111111111111111112%2Flogo.png",
+        "decimals": 9,
+        "amount": 0.048888888,
+        "address": "So11111111111111111111111111111111111111112",
+        "price": {
+          "usd": 125.80920940173661
+        },
+        "marketCap": {
+          "usd": 70693929126.84349
+        }
+      },
+      "to": {
+        "name": "Pepe Christ",
+        "symbol": "PepeChrist",
+        "image": "https://image.solanatracker.io/proxy?url=undefined",
+        "decimals": 6,
+        "amount": 1745747.638599,
+        "address": "11111111111111111111111111111111",
+        "price": {
+          "usd": 0.000003531604890158525
+        },
+        "marketCap": {
+          "usd": 3531.604890158525
+        }
+      }
+    },
+    "marketCap": {
+      "displayValue": "3.5K",
+      "value": 3531.604890158525,
+      "change": 0
+    },
+    "walletTags": null,
+    "walletContext": null,
+    "enrichmentStatus": "pending_scan"
+  }
+}

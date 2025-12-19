@@ -978,3 +978,4 @@ module.exports = {
   WalletFlags,
   BRIDGE_CONFIG,
 };
+

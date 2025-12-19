@@ -9,10 +9,15 @@ function createRPCFastConnection() {
     headers['X-TOKEN'] = process.env.RPCFAST_X_TOKEN;
   }
 
-  return new Connection(process.env.SOLANA_RPC_URL, {
+  const rpcConfig = {
     commitment: "confirmed",
-    httpHeaders: headers
-  });
+  }
+
+  if (process.env.SOLANA_RPC_PROVIDER === "rpcfast") {
+    rpcConfig.httpHeaders = headers;
+  }
+
+  return new Connection(process.env.SOLANA_RPC_URL, rpcConfig);
 }
 
 if (!connection) {

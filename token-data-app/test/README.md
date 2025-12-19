@@ -1,6 +1,6 @@
 # Token Data App Tests
 
-This folder contains all tests for the Token Data App, including WebSocket integration tests for the scanner.
+This folder contains all tests for the Token Data App, including WebSocket integration tests and scanner bridge tests.
 
 ---
 
@@ -22,15 +22,109 @@ This folder contains all tests for the Token Data App, including WebSocket integ
 
 3. **Run tests** (in another terminal):
    ```bash
-   # Full scanner E2E test (recommended for first-time)
-   npm run test:scanner:e2e
-
-   # Interactive scanner test
-   npm run test:scanner:ws
-
-   # General WebSocket test  
-   npm run test:ws
+   # Scanner bridge tests
+   npm run test:scanner:bridge:unit        # Unit tests (no server needed)
+   npm run test:scanner:bridge:integration # Integration tests
+   npm run test:scanner:bridge:live        # Live WebSocket tests
+   
+   # General scanner tests
+   npm run test:scanner:e2e                # E2E test
+   npm run test:scanner:ws                 # Interactive test
+   
+   # WebSocket tests
+   npm run test:ws                         # General WebSocket test
    ```
+
+---
+
+## 🧪 Scanner Bridge Tests
+
+### test-scanner-bridge-unit.js (No Server Required)
+
+**Unit test for scanner bridge with mock data:**
+
+```bash
+npm run test:scanner:bridge:unit
+# or
+node test/test-scanner-bridge-unit.js
+```
+
+Tests:
+- ✅ Wallet index building from scan data
+- ✅ Transaction enrichment with wallet tags
+- ✅ All 9 wallet flags (Sniper, Insider, Whale, Fresh, KOL, Top Holder, Tracked, Dev, Early Buyer)
+- ✅ Enrichment status handling
+
+**No server required** - Uses mock fixtures from `test/fixtures/`
+
+### test-scanner-bridge-integration.js
+
+**Integration test with real server and mock transactions:**
+
+```bash
+npm run test:scanner:bridge:integration
+# or
+node test/test-scanner-bridge-integration.js [tokenAddress] [durationMs]
+```
+
+Example:
+```bash
+node test/test-scanner-bridge-integration.js 11111111111111111111111111111111 25000
+```
+
+Tests:
+- ✅ Connect to running server
+- ✅ Subscribe to token and wait for scan
+- ✅ Extract real wallet addresses from scan data
+- ✅ Send mock transactions using real wallets
+- ✅ Verify enrichment works correctly
+- ✅ Report enrichment rates and tag distributions
+
+### test-scanner-bridge-live-websocket.js
+
+**Live WebSocket test tracking real transactions:**
+
+```bash
+npm run test:scanner:bridge:live
+# or
+node test/test-scanner-bridge-live-websocket.js [tokenAddress]
+```
+
+Tests:
+- ✅ Real-time transaction enrichment
+- ✅ Enrichment rate tracking
+- ✅ Wallet tag distribution
+- ✅ Large trade detection
+- ✅ Saves results to `test/output/`
+
+### test-scanner-bridge-live-with-scan.js
+
+**Live test with scan tracking and mock transactions:**
+
+```bash
+node test/test-scanner-bridge-live-with-scan.js [tokenAddress] [durationSecs]
+```
+
+Example:
+```bash
+node test/test-scanner-bridge-live-with-scan.js 11111111111111111111111111111111 60
+```
+
+Tests:
+- ✅ Scan completion tracking
+- ✅ Wallet counts per category
+- ✅ Mock transaction testing
+- ✅ Enrichment verification
+
+### scanner-realtime-bridge.test.js
+
+**Comprehensive unit tests for scanner bridge service:**
+
+```bash
+node test/scanner-realtime-bridge.test.js
+```
+
+Tests all scanner bridge functionality with detailed assertions.
 
 ---
 
@@ -88,7 +182,7 @@ node test/test-realtime-updates.js <TOKEN_ADDRESS> 120000
 
 This test monitors all real-time update types:
 
-- **transactionUpdate** 💰 - New buy/sell transactions
+- **transactionUpdate** 💰 - New buy/sell transactions (now with wallet tags!)
 - **priceUpdate** 💵 - Price changes
 - **primaryUpdate** 🏊 - Primary pool data (price, liquidity, market cap)
 - **metadataUpdate** 📝 - Token metadata updates
@@ -125,70 +219,10 @@ The test will:
   - Icon and colored label
   - Timestamp (time elapsed since start)
   - Key data points from the update
+  - **NEW:** Wallet tags for transactions (isSniper, isWhale, etc.)
 - All unique update types are saved to JSON files for inspection
 
-### Example Output
-
-```
-================================================================================
-Real-Time Updates Test
-================================================================================
-WebSocket URL: ws://localhost:4324/ws
-Token: 6BHTF2qS...
-Duration: 60s
-================================================================================
-
-✅ Connected
-📤 Subscribing to token...
-
-📦 Received initialTokenInfo
-📦 Received initialTransactionsData
-📦 Received initialStatsData
-📦 Received initialTopTradersData
-📦 Received initialHoldersData
-📦 Received initialHoldersChartData
-✅ Subscription confirmed
-
-🔄 Monitoring real-time updates...
-
-💰 transactionUpdate (+5.3s)
-   BUY | 1250000 tokens | $0.000012 | 5x7Gh9...
-🏊 primaryUpdate (+5.4s)
-   Price: $0.00001234 | MC: $12345 | Liq: $5678
-📊 statsUpdate (+10.2s)
-   Stats for: 5m, 15m, 1h, 4h, 24h
-
-...
-
-================================================================================
-📊 Test Summary
-================================================================================
-
-⏱️  Timing:
-  Test duration:           60.0s
-  Time to first update:    5.3s
-  Total messages:          25
-  Total updates:           18
-  Updates per second:      0.30
-
-📈 Updates by Type:
-  💰 transactionUpdate      12 (66.7%)
-  🏊 primaryUpdate           3 (16.7%)
-  📊 statsUpdate             2 (11.1%)
-  👥 holdersUpdate           1 (5.6%)
-
-💾 Saving Samples:
-  ✓ transactionUpdate.json (12 total)
-  ✓ primaryUpdate.json (3 total)
-  ✓ statsUpdate.json (2 total)
-  ✓ holdersUpdate.json (1 total)
-
-Location: test/data/updates/
-
-================================================================================
-✅ Updates received successfully!
-================================================================================
-```
+---
 
 ## test-initial-data.js
 
@@ -199,3 +233,84 @@ Tests initial data loading when subscribing to a token. Saves all initial data m
 ```bash
 node test/test-initial-data.js <TOKEN_ADDRESS>
 ```
+
+---
+
+## 📁 Test Fixtures
+
+### fixtures/mock-scan-data.json
+
+Mock token scan data including:
+- Token info (name, symbol, decimals, supply)
+- Bundle data with snipers and insiders
+- Whale wallets
+- Fresh wallets
+- KOL wallets
+- Top holder wallets
+- Tracked wallets
+- Dev history
+- Early buyers
+
+### fixtures/mock-transactions.json
+
+20 mock transactions for testing enrichment:
+- Various wallet types (sniper, whale, KOL, insider, fresh, dev, tracked, top holder, early buyer, unknown)
+- Mix of buy and sell transactions
+- Realistic amounts and timestamps
+
+---
+
+## 📊 Test Output
+
+Tests save output to:
+- `test/data/updates/` - Real-time update samples
+- `test/data/scanner/` - Scanner event samples
+- `test/output/` - Scanner bridge test results
+- `test/fixtures/` - Mock data for unit tests
+
+---
+
+## 🎯 Wallet Tag Testing
+
+The scanner bridge enriches transactions with 9 wallet types:
+
+| Tag | Description | Permanent? |
+|-----|-------------|------------|
+| `isSniper` | Bought in first block | ✅ Yes |
+| `isInsider` | Bundled with dev | ✅ Yes |
+| `isWhale` | Holds > threshold % | ✅ Yes (promoted, never demoted) |
+| `isTopHolder` | In top N holders | ❌ No (recalculated) |
+| `isKol` | Key Opinion Leader | ✅ Yes |
+| `isFresh` | New wallet | ✅ Yes |
+| `isTracked` | User watchlist | ✅ Yes |
+| `isDev` | Developer wallet | ✅ Yes |
+| `isEarlyBuyer` | Early buyer | ✅ Yes |
+
+Additional flags:
+- `isLargeTrade` - Transaction > $1,000 OR > 0.5% supply
+
+---
+
+## 🔧 NPM Scripts
+
+Add these to `package.json`:
+
+```json
+{
+  "scripts": {
+    "test:scanner:bridge:unit": "node test/test-scanner-bridge-unit.js",
+    "test:scanner:bridge:integration": "node test/test-scanner-bridge-integration.js",
+    "test:scanner:bridge:live": "node test/test-scanner-bridge-live-websocket.js",
+    "test:scanner:bridge:live-scan": "node test/test-scanner-bridge-live-with-scan.js"
+  }
+}
+```
+
+---
+
+## 📚 Related Documentation
+
+- `../docs/REALTIME_SCANNER_BRIDGE.md` - Full architecture documentation
+- `../docs/SCANNER_REALTIME_BRIDGE_UPDATES.md` - Complete changelog
+- `../docs/SCANNER_BRIDGE_UPDATE_SUMMARY.md` - Integration summary
+- `TESTING.md` - Quick testing guide

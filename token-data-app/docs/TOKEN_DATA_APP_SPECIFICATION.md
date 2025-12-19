@@ -17,6 +17,15 @@
 7. [Service Components](#service-components)
 8. [Client Integration Guide](#client-integration-guide)
 
+## 📚 Additional Documentation
+
+- **[NEW_EVENTS.md](./NEW_EVENTS.md)** - New event system documentation ⭐ NEW
+- **[TOKEN_SCANNER_INTEGRATION.md](./TOKEN_SCANNER_INTEGRATION.md)** - Scanner system integration
+- **[TOKEN_SCANNER_FRONTEND_INTEGRATION.md](./TOKEN_SCANNER_FRONTEND_INTEGRATION.md)** - Frontend integration guide
+- **[WATCHLIST_API_INTEGRATION.md](./WATCHLIST_API_INTEGRATION.md)** - Watchlist API documentation
+- **[CHART_API_INTEGRATION.md](./CHART_API_INTEGRATION.md)** - Chart API documentation
+- **[HOLDERS_CHART_WEBSOCKET.md](./HOLDERS_CHART_WEBSOCKET.md)** - Holders chart WebSocket guide
+
 ---
 
 ## Overview
@@ -1008,7 +1017,7 @@ interface Transaction {
   priceUsd: number;
   solVolume: number;
   volume: number; // USD volume
-  type: "buy" | "sell";
+  type: 'buy' | 'sell';
   wallet: string;
   time: number; // Unix timestamp
   program: string; // DEX program
@@ -1216,7 +1225,7 @@ class TokenDataClient {
 
   private setupEventHandlers() {
     this.ws.onopen = () => {
-      console.log("Connected to Token Data Service");
+      console.log('Connected to Token Data Service');
     };
 
     this.ws.onmessage = (event) => {
@@ -1225,75 +1234,75 @@ class TokenDataClient {
     };
 
     this.ws.onerror = (error) => {
-      console.error("WebSocket error:", error);
+      console.error('WebSocket error:', error);
     };
 
     this.ws.onclose = () => {
-      console.log("Disconnected from Token Data Service");
+      console.log('Disconnected from Token Data Service');
       // Implement reconnection logic
     };
   }
 
   private handleMessage(message: any) {
     switch (message.type) {
-      case "connection":
-        console.log("Connected with clientId:", message.clientId);
+      case 'connection':
+        console.log('Connected with clientId:', message.clientId);
         break;
 
-      case "subscribed":
-        console.log("Subscribed to:", message.tokenAddress);
+      case 'subscribed':
+        console.log('Subscribed to:', message.tokenAddress);
         break;
 
-      case "init-token":
+      case 'init-token':
         this.handleInitialData(message);
         break;
 
-      case "primaryUpdate":
+      case 'primaryUpdate':
         this.handlePriceUpdate(message);
         break;
 
-      case "statsUpdate":
+      case 'statsUpdate':
         this.handleStatsUpdate(message);
         break;
 
-      case "transactionUpdate":
+      case 'transactionUpdate':
         this.handleTransaction(message);
         break;
 
-      case "holdersUpdate":
+      case 'holdersUpdate':
         this.handleHoldersUpdate(message);
         break;
 
-      case "holdersChartUpdate":
+      case 'holdersChartUpdate':
         this.handleHoldersChartUpdate(message);
         break;
 
-      case "top10Update":
+      case 'top10Update':
         this.handleTop10Update(message);
         break;
 
-      case "topTradersUpdate":
+      case 'topTradersUpdate':
         this.handleTopTradersUpdate(message);
         break;
 
-      case "snipers":
+      case 'snipers':
         this.handleSnipersUpdate(message);
         break;
 
-      case "watchlist":
+      case 'watchlist':
         this.handleWatchlist(message);
         break;
 
-      case "watchlistUpdate":
+      case 'watchlistUpdate':
         this.handleWatchlistUpdate(message);
         break;
 
-      case "pong":
+      case 'pong':
         // Keep-alive response
         break;
 
       default:
-        console.log("Unknown message type:", message.type);
+        console.log('Unknown message type:', message.type);
     }
   }
 
@@ -1301,7 +1310,7 @@ class TokenDataClient {
 
   subscribeToToken(tokenAddress: string) {
     this.send({
-      type: "subscribe",
+      type: 'subscribe',
       userId: this.userId,
       tokenAddress,
     });
@@ -1309,7 +1318,7 @@ class TokenDataClient {
 
   unsubscribeFromToken(tokenAddress: string) {
     this.send({
-      type: "unsubscribe",
+      type: 'unsubscribe',
       userId: this.userId,
       tokenAddress,
     });
@@ -1317,14 +1326,14 @@ class TokenDataClient {
 
   getWatchlist() {
     this.send({
-      type: "getWatchlist",
+      type: 'getWatchlist',
       userId: this.userId,
     });
   }
 
   startKeepAlive() {
     setInterval(() => {
-      this.send({ type: "ping" });
+      this.send({ type: 'ping' });
     }, 30000); // Every 30 seconds
   }
 
@@ -1337,73 +1346,73 @@ class TokenDataClient {
   // Event handlers (implement based on your UI needs)
 
   private handleInitialData(message: any) {
-    console.log("Initial token data:", message.data);
+    console.log('Initial token data:', message.data);
     // Update your UI with complete token data
   }
 
   private handlePriceUpdate(message: any) {
-    console.log("Price update:", message.data.price);
+    console.log('Price update:', message.data.price);
     // Update price display
   }
 
   private handleStatsUpdate(message: any) {
-    console.log("Stats update:", message.data);
+    console.log('Stats update:', message.data);
     // Update statistics charts/displays
   }
 
   private handleTransaction(message: any) {
-    console.log("New transaction:", message.data);
+    console.log('New transaction:', message.data);
     // Add to transaction feed
   }
 
   private handleHoldersUpdate(message: any) {
-    console.log("Holders:", message.data.count);
+    console.log('Holders:', message.data.count);
     // Update holder count display
   }
 
   private handleHoldersChartUpdate(message: any) {
-    console.log("Holders chart update:", message.data);
+    console.log('Holders chart update:', message.data);
     // Update holders chart
   }
 
   private handleTop10Update(message: any) {
-    console.log("Top 10 holders:", message.data.holders);
+    console.log('Top 10 holders:', message.data.holders);
     // Update top holders table
   }
 
   private handleTopTradersUpdate(message: any) {
-    console.log("Top traders:", message.data);
+    console.log('Top traders:', message.data);
     // Update top traders leaderboard
   }
 
   private handleSnipersUpdate(message: any) {
-    console.log("Snipers update:", message.data);
+    console.log('Snipers update:', message.data);
     // Update snipers display
   }
 
   private handleWatchlist(message: any) {
-    console.log("Watchlist:", message.data);
+    console.log('Watchlist:', message.data);
     // Display watchlist tokens
   }
 
   private handleWatchlistUpdate(message: any) {
-    console.log("Watchlist update:", message.tokenAddress, message.data);
+    console.log('Watchlist update:', message.tokenAddress, message.data);
     // Update specific token in watchlist
   }
 }
 
 // Usage
-const client = new TokenDataClient("ws://localhost:4321/ws", "user-123");
+const client = new TokenDataClient('ws://localhost:4321/ws', 'user-123');
 client.startKeepAlive();
 
 // Subscribe to a token
-client.subscribeToToken("11111111111111111111111111111111");
+client.subscribeToToken('11111111111111111111111111111111');
 
 // Get watchlist
 client.getWatchlist();
 
 // Later, unsubscribe
-client.unsubscribeFromToken("11111111111111111111111111111111");
+client.unsubscribeFromToken('11111111111111111111111111111111');
 ```
 
 ---
@@ -1411,7 +1420,7 @@ client.unsubscribeFromToken("11111111111111111111111111111111");
 ### React Hook Example
 
 ```typescript
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from 'react';
 
 interface TokenData {
   price?: number;
@@ -1428,14 +1437,14 @@ export function useTokenData(tokenAddress: string, userId: string) {
 
   useEffect(() => {
     // Connect
-    ws.current = new WebSocket("ws://localhost:4321/ws");
+    ws.current = new WebSocket('ws://localhost:4321/ws');
 
     ws.current.onopen = () => {
       setIsConnected(true);
       // Subscribe to token
       ws.current?.send(
         JSON.stringify({
-          type: "subscribe",
+          type: 'subscribe',
           userId,
           tokenAddress,
         })
@@ -1446,11 +1455,11 @@ export function useTokenData(tokenAddress: string, userId: string) {
       const message = JSON.parse(event.data);
 
       switch (message.type) {
-        case "init-token":
+        case 'init-token':
           setTokenData(message.data);
           break;
 
-        case "primaryUpdate":
+        case 'primaryUpdate':
           setTokenData((prev) => ({
             ...prev,
             price: message.data.price.value,
@@ -1459,7 +1468,7 @@ export function useTokenData(tokenAddress: string, userId: string) {
           }));
           break;
 
-        case "holdersUpdate":
+        case 'holdersUpdate':
           setTokenData((prev) => ({
             ...prev,
             holders: message.data.count,
@@ -1479,7 +1488,7 @@ export function useTokenData(tokenAddress: string, userId: string) {
       if (ws.current) {
         ws.current.send(
           JSON.stringify({
-            type: "unsubscribe",
+            type: 'unsubscribe',
             userId,
             tokenAddress,
           })

@@ -1,0 +1,40 @@
+{
+  "timestamp": 1766153911734,
+  "type": "primaryUpdate",
+  "data": {
+    "liquidity": {
+      "displayValue": "7.6K",
+      "value": 7566.493512485276
+    },
+    "price": {
+      "displayValue": "0.0₅353",
+      "value": 0.000003531604890158525,
+      "change": 0
+    },
+    "tokenSupply": 1000000000,
+    "lpBurn": 100,
+    "tokenAddress": "11111111111111111111111111111111",
+    "marketCap": {
+      "displayValue": "3.5K",
+      "value": 3531.604890158525,
+      "change": 0
+    },
+    "decimals": 6,
+    "security": {
+      "freezeAuthority": null,
+      "mintAuthority": null
+    },
+    "quoteToken": "So11111111111111111111111111111111111111112",
+    "market": "pumpfun",
+    "deployer": "11111111111111111111111111111111",
+    "pumpfun": {
+      "isMayhemMode": false,
+      "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+    },
+    "curvePercentage": 0.22011696363624367,
+    "curve": "11111111111111111111111111111111",
+    "lastUpdated": 1766153911553,
+    "createdAt": 1766153869361,
+    "poolId": "11111111111111111111111111111111"
+  }
+}

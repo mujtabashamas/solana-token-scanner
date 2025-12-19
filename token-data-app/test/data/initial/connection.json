@@ -1,0 +1,6 @@
+{
+  "type": "connection",
+  "message": "Connected to Token Scanner WebSocket server",
+  "service": "token-scanner",
+  "clientId": "client_1761660471851_qruvgjeqv"
+}

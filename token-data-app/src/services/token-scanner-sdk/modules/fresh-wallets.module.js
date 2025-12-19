@@ -119,12 +119,11 @@ async function getFreshWallets(tokenAddress, options = {}) {
       console.log(`[fresh-wallets] Using maxAgeDays: ${options.maxAgeDays}`);
     } else {
       // Use provided tokenInfo or fetch token creation time as default threshold
-      // Support both direct creationTimestamp and full tokenInfo object with pools
-      let creationTimestamp = options.tokenInfo?.creationTimestamp || options.tokenInfo?.pools?.[0]?.createdAt;
+      let creationTimestamp = options.tokenInfo?.creationTimestamp;
       if (!creationTimestamp) {
         console.log(`[fresh-wallets] No threshold provided, fetching token creation time for ${tokenAddress}`);
         const tokenInfo = await fetchTokenInfo(tokenAddress);
-        creationTimestamp = tokenInfo.creationTimestamp || tokenInfo.pools?.[0]?.createdAt;
+        creationTimestamp = tokenInfo.creationTimestamp;
       } else {
         console.log(`[fresh-wallets] Using pre-fetched tokenInfo creation time`);
       }

@@ -12,10 +12,13 @@ const tokenService = require("./src/services/token.service");
 const watchlistManager = require("./src/services/watchlist-manager.service");
 const holdersCacheManager = require("./src/services/holders-cache-manager.service");
 const chartCacheManager = require("./src/services/chart-cache-manager.service");
+const tokenScanner = require("./src/services/token-scanner.service");
 const NATS = require("./src/services/nats.service");
 const SUBJECTS = require("./src/config/subjects");
 const tokenScannerEvents = require("./src/services/event-emitter.service");
 const tokenStreamManager = require("./src/services/token-stream-manager.service");
+const tokenAlerts = require("./src/services/token-alerts.service");
+const wsAuth = require("./src/utils/ws-auth");
 
 const PORT = 3000;
 const HOST = "0.0.0.0";
@@ -53,7 +56,7 @@ function getCorsOrigin(requestOrigin) {
 function sendJSON(res, statusCode, data, origin = null) {
   const statusText =
     { 200: "OK", 400: "Bad Request", 500: "Internal Server Error" }[
-      statusCode
+    statusCode
     ] || "OK";
   res.writeStatus(`${statusCode} ${statusText}`);
   res.writeHeader("Content-Type", "application/json");
@@ -100,7 +103,7 @@ function createApp() {
   });
 
   app.get("/api/websocket/stats", (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     res.cork(() => {
       try {
@@ -131,8 +134,150 @@ function createApp() {
     });
   });
 
+  // Get alert thresholds configuration
+  app.get("/api/alerts/thresholds", (res, req) => {
+    res.onAborted(() => { });
+    const origin = getCorsOrigin(req.getHeader("origin"));
+    res.cork(() => {
+      try {
+        const thresholds = tokenAlerts.getThresholds();
+        sendJSON(
+          res,
+          200,
+          {
+            status: true,
+            data: thresholds,
+            message: "Alert thresholds retrieved successfully",
+            alertTypes: [
+              // Migration alerts
+              {
+                type: "MIGRATION_COMPLETE",
+                description: "Token graduated from bonding curve to DEX",
+                severity: "info",
+              },
+              {
+                type: "NEAR_MIGRATION",
+                description: "Token is close to migration threshold",
+                severity: "info",
+              },
+              // Liquidity alerts
+              {
+                type: "LOW_LIQUIDITY",
+                description: "Liquidity dropped below threshold",
+                severity: "warning",
+              },
+              {
+                type: "CRITICAL_LIQUIDITY",
+                description: "Liquidity critically low",
+                severity: "critical",
+              },
+              {
+                type: "LIQUIDITY_REMOVED",
+                description: "Large liquidity removal detected",
+                severity: "critical",
+              },
+              // Risk alerts
+              {
+                type: "RISK_FREEZE_AUTHORITY",
+                description: "Token has freeze authority enabled",
+                severity: "warning",
+              },
+              {
+                type: "RISK_MINT_AUTHORITY",
+                description: "Token has mint authority enabled",
+                severity: "warning",
+              },
+              {
+                type: "RISK_HIGH_CONCENTRATION",
+                description: "Top holders own large % of supply",
+                severity: "warning",
+              },
+              {
+                type: "RISK_HIGH_DEV_HOLDINGS",
+                description: "Developer holds large % of supply",
+                severity: "warning",
+              },
+              {
+                type: "RISK_RUGGED",
+                description: "Token flagged as rugged",
+                severity: "critical",
+              },
+              // Price alerts
+              {
+                type: "PRICE_PUMP",
+                description: "Significant price increase",
+                severity: "info",
+              },
+              {
+                type: "PRICE_DUMP",
+                description: "Significant price decrease",
+                severity: "warning",
+              },
+              // Transaction alerts
+              {
+                type: "WHALE_BUY",
+                description: "Large buy transaction detected",
+                severity: "info",
+              },
+              {
+                type: "WHALE_SELL",
+                description: "Large sell transaction detected",
+                severity: "info",
+              },
+              {
+                type: "LARGE_BUY",
+                description: "Notable buy transaction",
+                severity: "info",
+              },
+              {
+                type: "LARGE_SELL",
+                description: "Notable sell transaction",
+                severity: "info",
+              },
+              // Dev alerts
+              {
+                type: "DEV_SOLD",
+                description: "Developer sold significant holdings",
+                severity: "warning",
+              },
+              {
+                type: "DEV_DUMPED",
+                description: "Developer dumped all holdings",
+                severity: "critical",
+              },
+              // Sniper/Insider alerts
+              {
+                type: "HIGH_SNIPER_ACTIVITY",
+                description: "High sniper concentration",
+                severity: "warning",
+              },
+              {
+                type: "HIGH_INSIDER_HOLDINGS",
+                description: "High insider concentration",
+                severity: "warning",
+              },
+            ],
+          },
+          origin
+        );
+      } catch (error) {
+        console.error("[API] Error getting alert thresholds:", error);
+        sendJSON(
+          res,
+          500,
+          {
+            status: false,
+            message: "Failed to get alert thresholds",
+            error: error.message,
+          },
+          origin
+        );
+      }
+    });
+  });
+
   app.get("/api/chart/:tokenAddress", async (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     const tokenAddress = req.getParameter(0);
     const queryString = req.getQuery();
@@ -208,7 +353,7 @@ function createApp() {
   });
 
   app.get("/api/chart/:tokenAddress/:poolId", async (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     const tokenAddress = req.getParameter(0);
     const poolId = req.getParameter(1);
@@ -284,7 +429,7 @@ function createApp() {
   });
 
   app.get("/api/chart/:tokenAddress/marketcap", async (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     const tokenAddress = req.getParameter(0);
     const queryString = req.getQuery();
@@ -328,7 +473,7 @@ function createApp() {
   });
 
   app.get("/api/chart/:tokenAddress/holders", async (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     const tokenAddress = req.getParameter(0);
     const queryString = req.getQuery();
@@ -386,7 +531,7 @@ function createApp() {
   });
 
   app.get("/api/chart/:tokenAddress/:poolId/ohlcv", async (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     const tokenAddress = req.getParameter(0);
     const poolId = req.getParameter(1);
@@ -455,7 +600,7 @@ function createApp() {
 
   // Token info endpoint (for chart component to get pools)
   app.get("/api/token/:tokenAddress/info", async (res, req) => {
-    res.onAborted(() => {});
+    res.onAborted(() => { });
     const origin = getCorsOrigin(req.getHeader("origin"));
     const tokenAddress = req.getParameter(0);
 
@@ -518,7 +663,7 @@ function createApp() {
   app.get(
     "/api/trades/:tokenAddress/:poolId/:walletAddress",
     async (res, req) => {
-      res.onAborted(() => {});
+      res.onAborted(() => { });
       const origin = getCorsOrigin(req.getHeader("origin"));
       const tokenAddress = req.getParameter(0);
       const poolId = req.getParameter(1);
@@ -557,8 +702,12 @@ function createApp() {
   // ============================================================================
   // LIGHTWEIGHT CHART WEBSOCKET - /ws/chart
   // Only sends minimal data needed for chart: init with pools, priceUpdate
+  // Supports optional authentication via:
+  // - Query param: ?token=JWT or ?apiKey=xxx
+  // - Header: Authorization: Bearer JWT or X-API-Key: xxx
+  // - Sec-WebSocket-Protocol: auth-token.JWT or auth-apikey.xxx
   // ============================================================================
-  const chartClients = new Map(); // clientId -> { ws, tokenAddress }
+  const chartClients = new Map(); // clientId -> { ws, tokenAddress, userId, isAuthenticated }
 
   const generateChartClientId = () => {
     return `chart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -575,8 +724,39 @@ function createApp() {
       const secWebSocketExtensions = req.getHeader("sec-websocket-extensions");
       const clientId = generateChartClientId();
 
+      // Extract authentication from request
+      const auth = wsAuth.extractAuthFromRequest(req);
+
+      // Check if auth is required for this endpoint
+      const authRequired = wsAuth.isAuthRequired("/ws/chart");
+
+      if (authRequired && !auth.isAuthenticated) {
+        // Reject connection if auth required but not authenticated
+        console.log(`[CHART-WS] Rejected unauthenticated connection`);
+        res.writeStatus("401 Unauthorized");
+        res.end("Authentication required");
+        return;
+      }
+
+      // Log authentication status
+      if (auth.isAuthenticated) {
+        console.log(
+          `[CHART-WS] Authenticated connection via ${auth.authMethod}`,
+          {
+            userId: auth.userId || "N/A",
+          }
+        );
+      }
+
+      // Upgrade with auth info attached
       res.upgrade(
-        { clientId, tokenAddress: null },
+        {
+          clientId,
+          tokenAddress: null,
+          userId: auth.userId,
+          isAuthenticated: auth.isAuthenticated,
+          authMethod: auth.authMethod,
+        },
         secWebSocketKey,
         secWebSocketProtocol,
         secWebSocketExtensions,
@@ -585,13 +765,26 @@ function createApp() {
     },
 
     open: (ws) => {
-      chartClients.set(ws.clientId, { ws, tokenAddress: null });
-      console.log(`[CHART-WS] Client connected: ${ws.clientId}`);
+      chartClients.set(ws.clientId, {
+        ws,
+        tokenAddress: null,
+        userId: ws.userId,
+        isAuthenticated: ws.isAuthenticated,
+      });
+
+      const authStatus = ws.isAuthenticated
+        ? `authenticated (${ws.authMethod})`
+        : "public";
+      console.log(
+        `[CHART-WS] Client connected: ${ws.clientId} [${authStatus}]`
+      );
 
       ws.send(
         JSON.stringify({
           type: "connected",
           clientId: ws.clientId,
+          authenticated: ws.isAuthenticated,
+          userId: ws.userId || null,
           message: "Connected to chart WebSocket",
         }),
         false,
@@ -614,10 +807,50 @@ function createApp() {
           return;
         }
 
+        // Handle post-connection authentication
+        if (type === "auth") {
+          const authResult = wsAuth.authenticateMessage(parsed);
+          if (authResult.isAuthenticated) {
+            ws.userId = authResult.userId;
+            ws.isAuthenticated = true;
+            ws.authMethod = authResult.authMethod;
+
+            // Update client record
+            const client = chartClients.get(ws.clientId);
+            if (client) {
+              client.userId = authResult.userId;
+              client.isAuthenticated = true;
+            }
+
+            ws.send(
+              JSON.stringify({
+                type: "auth-success",
+                userId: authResult.userId,
+                authMethod: authResult.authMethod,
+                message: "Authentication successful",
+              }),
+              false,
+              false
+            );
+            console.log(
+              `[CHART-WS] Client ${ws.clientId} authenticated via message`
+            );
+          } else {
+            ws.send(
+              JSON.stringify({
+                type: "auth-failed",
+                message: "Invalid credentials",
+              }),
+              false,
+              false
+            );
+          }
+          return;
+        }
+
         if (type === "subscribe" && tokenAddress) {
           console.log(
-            `[CHART-WS] Client ${
-              ws.clientId
+            `[CHART-WS] Client ${ws.clientId
             } subscribing to ${tokenAddress.slice(0, 8)}...`
           );
 
@@ -655,11 +888,11 @@ function createApp() {
                   })) || [],
                 pool: tokenData.pool
                   ? {
-                      poolId: tokenData.pool.poolId,
-                      tokenAddress: tokenData.pool.tokenAddress,
-                      market: tokenData.pool.market,
-                      tokenSupply: tokenData.pool.tokenSupply,
-                    }
+                    poolId: tokenData.pool.poolId,
+                    tokenAddress: tokenData.pool.tokenAddress,
+                    market: tokenData.pool.market,
+                    tokenSupply: tokenData.pool.tokenSupply,
+                  }
                   : null,
               };
 
@@ -675,8 +908,7 @@ function createApp() {
               );
 
               console.log(
-                `[CHART-WS] Sent chart-init to ${ws.clientId} with ${
-                  chartInitData.pools?.length || 0
+                `[CHART-WS] Sent chart-init to ${ws.clientId} with ${chartInitData.pools?.length || 0
                 } pools`
               );
 
@@ -741,11 +973,12 @@ function createApp() {
 
     close: (ws, code, message) => {
       const messageStr = message ? Buffer.from(message).toString() : "";
+      const authStatus = ws.isAuthenticated
+        ? `auth:${ws.authMethod}`
+        : "public";
       console.log(
-        `[CHART-WS] Client ${
-          ws.clientId
-        } disconnected - code: ${code}, message: ${messageStr}, token: ${
-          ws.tokenAddress?.slice(0, 8) || "none"
+        `[CHART-WS] Client ${ws.clientId
+        } [${authStatus}] disconnected - code: ${code}, token: ${ws.tokenAddress?.slice(0, 8) || "none"
         }`
       );
       // Unsubscribe from token stream manager
@@ -767,6 +1000,7 @@ function createApp() {
   // Listen for price and volume updates and broadcast to chart clients
   let lastPriceLogTime = 0;
   let lastVolumeLogTime = 0;
+  let lastAlertLogTime = 0;
 
   tokenScannerEvents.on("tokenUpdate", (payload) => {
     const { tokenAddress, type, data } = payload;
@@ -777,8 +1011,7 @@ function createApp() {
       // Log occasionally to avoid spam
       if (now - lastPriceLogTime > 5000) {
         console.log(
-          `[CHART-WS] priceUpdate for ${tokenAddress.slice(0, 8)}... (${
-            chartClients.size
+          `[CHART-WS] priceUpdate for ${tokenAddress.slice(0, 8)}... (${chartClients.size
           } chart clients)`
         );
         lastPriceLogTime = now;
@@ -846,6 +1079,84 @@ function createApp() {
           } catch (error) {
             // Client might be disconnected
           }
+        }
+      }
+      return;
+    }
+
+    // Handle alert events - broadcast to subscribed clients
+    if (type === "alert") {
+      // Log occasionally
+      if (now - lastAlertLogTime > 5000) {
+        console.log(
+          `[CHART-WS] Alert for ${tokenAddress.slice(0, 8)}...: ${data.alertType
+          } (${data.severity})`
+        );
+        lastAlertLogTime = now;
+      }
+
+      // Find chart clients subscribed to this token
+      for (const [clientId, client] of chartClients.entries()) {
+        if (client.tokenAddress === tokenAddress && client.ws) {
+          try {
+            client.ws.send(
+              JSON.stringify({
+                type: "alert",
+                tokenAddress,
+                data: {
+                  alertType: data.alertType,
+                  severity: data.severity,
+                  message: data.data?.message,
+                  details: data.data,
+                  timestamp: data.timestamp || now,
+                },
+                timestamp: now,
+              }),
+              false,
+              false
+            );
+          } catch (error) {
+            // Client might be disconnected
+          }
+        }
+      }
+    }
+  });
+
+  // Listen for dedicated token alert events
+  tokenScannerEvents.on("tokenAlert", (alert) => {
+    const { tokenAddress, alertType, severity, data } = alert;
+    const now = Date.now();
+
+    console.log(
+      `[TOKEN-ALERT] ${alertType} for ${tokenAddress.slice(
+        0,
+        8
+      )}...: ${severity} - ${data?.message || ""}`
+    );
+
+    // Broadcast to all chart clients subscribed to this token
+    for (const [clientId, client] of chartClients.entries()) {
+      if (client.tokenAddress === tokenAddress && client.ws) {
+        try {
+          client.ws.send(
+            JSON.stringify({
+              type: "alert",
+              tokenAddress,
+              data: {
+                alertType,
+                severity,
+                message: data?.message,
+                details: data,
+                timestamp: now,
+              },
+              timestamp: now,
+            }),
+            false,
+            false
+          );
+        } catch (error) {
+          // Client might be disconnected
         }
       }
     }
@@ -936,6 +1247,44 @@ const startService = async () => {
       "APP"
     );
     console.log("✅ Subscribed to watchlist get requests");
+
+    // Subscribe to token scanner subjects
+    await NATS.subscribe(
+      SUBJECTS.TOKEN_SCANNER.SCAN_TOKEN,
+      "token-scanner-scan",
+      async (data) => {
+        const { tokenAddress, options = {} } = data;
+        return await tokenScanner.scanToken(tokenAddress, options);
+      },
+      "APP"
+    );
+    console.log("✅ Subscribed to token scanner scan requests");
+
+    await NATS.subscribe(
+      SUBJECTS.TOKEN_SCANNER.SCAN_MULTIPLE,
+      "token-scanner-scan-multiple",
+      async (data) => {
+        const { tokenAddresses, options = {} } = data;
+        return await tokenScanner.scanMultipleTokens(tokenAddresses, options);
+      },
+      "APP"
+    );
+    console.log("✅ Subscribed to token scanner batch scan requests");
+
+    await NATS.subscribe(
+      SUBJECTS.TOKEN_SCANNER.GET_SCAN_RESULTS,
+      "token-scanner-get-results",
+      async (data) => {
+        const { tokenAddress } = data;
+        return await tokenScanner.getScanResults(tokenAddress);
+      },
+      "APP"
+    );
+    console.log("✅ Subscribed to token scanner get results requests");
+
+    // Initialize reactive scanning (auto-scan on data changes)
+    tokenScanner.initializeReactiveScanning();
+    console.log("✅ Reactive scanning initialized");
 
     app.listen(HOST, PORT, (listenSocket) => {
       if (listenSocket) {
