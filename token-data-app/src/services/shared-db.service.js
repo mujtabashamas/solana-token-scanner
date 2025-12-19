@@ -66,7 +66,7 @@ async function getSharedConnection(dbName, entities = []) {
   if (!allowedDbs.includes(dbName)) {
     throw new Error(
       `Database "${dbName}" is not in POSTGRES_SHARED_DB. ` +
-        `Allowed: ${allowedDbs.join(", ") || "(none)"}`
+      `Allowed: ${allowedDbs.join(", ") || "(none)"}`
     );
   }
 
@@ -74,15 +74,31 @@ async function getSharedConnection(dbName, entities = []) {
   const connectionUrl = `${baseUrl}/${dbName}`;
 
   console.log(`🔗 Creating shared connection to: ${dbName}`);
+  console.log(`   Base URL: ${baseUrl}`);
+  console.log(`   Connection URL: ${connectionUrl}`);
 
   const replicaUrl = config.DB.POSTGRES_REPLICA_URL;
   let dataSource;
+  let finalUrl;
 
   if (replicaUrl && replicaUrl !== "") {
-    const replicaBase = replicaUrl.substring(0, replicaUrl.lastIndexOf("/"));
+    // Extract base URL from replica URL (same logic as getBaseUrl)
+    const afterProtocol = replicaUrl.split("://")[1] || "";
+    const hasDbInUrl = afterProtocol.includes("/");
+    
+    let replicaBase;
+    if (hasDbInUrl) {
+      const lastSlash = replicaUrl.lastIndexOf("/");
+      replicaBase = replicaUrl.substring(0, lastSlash);
+    } else {
+      replicaBase = replicaUrl;
+    }
+    
+    finalUrl = `${replicaBase}/${dbName}`;
+    console.log(`   Using replica URL: ${finalUrl}`);
     dataSource = new DataSource({
       type: "postgres",
-      url: `${replicaBase}/${dbName}`,
+      url: finalUrl,
       synchronize: false,
       logging: false,
       ssl: { rejectUnauthorized: false },
@@ -90,9 +106,11 @@ async function getSharedConnection(dbName, entities = []) {
       extra: connectionPoolConfig,
     });
   } else {
+    finalUrl = connectionUrl;
+    console.log(`   Using master URL: ${finalUrl}`);
     dataSource = new DataSource({
       type: "postgres",
-      url: connectionUrl,
+      url: finalUrl,
       synchronize: false,
       logging: false,
       ssl: { rejectUnauthorized: false },
