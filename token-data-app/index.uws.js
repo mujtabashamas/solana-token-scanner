@@ -20,6 +20,9 @@ const tokenStreamManager = require("./src/services/token-stream-manager.service"
 const tokenAlerts = require("./src/services/token-alerts.service");
 const wsAuth = require("./src/utils/ws-auth");
 
+// test
+const portfolioService = require("./src/services/portfolio.service");
+
 const PORT = 3000;
 const HOST = "0.0.0.0";
 
@@ -1295,6 +1298,21 @@ const startService = async () => {
         console.log(`   WebSocket: ws://${HOST}:${PORT}/ws`);
         console.log("=".repeat(60));
         global.uwsListenSocket = listenSocket;
+
+        // Test portfolio service
+        portfolioService
+          .getTrackedWallets()
+          .then((wallets) => {
+            console.log(
+              `\n📊 Portfolio: Found ${wallets.length} tracked wallets`
+            );
+            if (wallets.length > 0) {
+              console.log(`   Sample: ${wallets[0].address}`);
+            }
+          })
+          .catch((err) => {
+            console.error("❌ Portfolio service error:", err.message);
+          });
       } else {
         console.error("❌ Failed to start server - port may be in use");
         process.exit(1);

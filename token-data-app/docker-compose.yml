@@ -9,9 +9,9 @@ services:
       - ./nats-app-config.conf:/etc/nats/nats-config.conf
       - jetstream_data_app:/data/jetstream
     ports:
-      - '4222:4222'
-      - '6222:6222'
-      - '8222:8222'
+      - "4222:4222"
+      - "6222:6222"
+      - "8222:8222"
     networks:
       - token-data-network
 
@@ -25,9 +25,9 @@ services:
       - ./nats-worker-config.conf:/etc/nats/nats-config.conf
       - jetstream_data_worker:/data/jetstream
     ports:
-      - '4223:4222'
-      - '6223:6223'
-      - '8223:8223'
+      - "4223:4222"
+      - "6223:6223"
+      - "8223:8223"
     networks:
       - token-data-network
 
@@ -39,15 +39,13 @@ services:
     container_name: token-data-app
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - "3000:3000"
     environment:
       NODE_ENV: ${NODE_ENV}
       PORT: 3000
       APP_NAME: TOKEN_DATA_SERVICE
-      POSTGRES_MASTER_URL: ${POSTGRES_MASTER_URL}
-      POSTGRES_REPLICA_URL: ${POSTGRES_REPLICA_URL}
-      POSTGRES_MAIN_DB: token_${DB_PREFIX}
-      POSTGRES_SHARED_DB: ${POSTGRES_SHARED_DB}
+      POSTGRES_MASTER_URL: ${POSTGRES_MASTER_URL}/token_${DB_PREFIX}
+      POSTGRES_REPLICA_URL: ${POSTGRES_REPLICA_URL}/token_${DB_PREFIX}
       REDIS_URL: ${REDIS_URL}
       NATS_APP_URL: nats-server-app:4222
       NATS_WORKER_URL: nats-server-worker:4222
