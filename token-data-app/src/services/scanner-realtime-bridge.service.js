@@ -580,6 +580,16 @@ class ScannerRealtimeBridgeService {
         sniperAmount: sniper.amount,
       });
       added++;
+
+      // Emit sniper detected event for real-time notifications
+      tokenScannerEvents.emitSniperDetected({
+        tokenAddress,
+        wallet,
+        delayMs: sniper.delayMs || sniper.delay_ms,
+        amount: sniper.amount,
+        holdingPct: sniper.holdingPct || sniper.holding_pct,
+        source: "bridge",
+      });
     }
     
     this.stats.snipersAdded += added;
@@ -620,6 +630,15 @@ class ScannerRealtimeBridgeService {
         insiderAmount: insider.amount,
       });
       added++;
+
+      // Emit insider detected event for real-time notifications
+      tokenScannerEvents.emitInsiderDetected({
+        tokenAddress,
+        wallet,
+        holdingPct: insider.holdingPct || insider.holding_pct,
+        amount: insider.amount,
+        source: "bridge",
+      });
     }
     
     this.stats.insidersAdded += added;
@@ -697,6 +716,15 @@ class ScannerRealtimeBridgeService {
         holdingPct: holdingPct.toFixed(2) + "%",
       });
       
+      // Emit whale wallet detected event for real-time notifications
+      tokenScannerEvents.emitWhaleWalletDetected({
+        tokenAddress,
+        wallet,
+        holdingPct,
+        balanceUsd: null, // Will be calculated downstream if needed
+        source: "bridge",
+      });
+
       // Emit event for frontend notification
       tokenScannerEvents.emit("whaleStatusChange", {
         tokenAddress,
@@ -851,6 +879,14 @@ class ScannerRealtimeBridgeService {
           });
           
           this.stats.freshWalletsDetected++;
+
+          // Emit fresh wallet detected event for real-time notifications
+          tokenScannerEvents.emitFreshWalletDetected({
+            tokenAddress,
+            wallet,
+            walletAgeDays: walletAge.ageDays,
+            source: "bridge",
+          });
           
           // Update scan cache
           if (this.scanCacheManager) {

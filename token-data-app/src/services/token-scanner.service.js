@@ -546,7 +546,307 @@ const executeScanModules = async (tokenAddress, scanRecord, options = {}) => {
   logger.debug(`[executeScanModules] Module durations:`, moduleDurations);
   logger.debug(`[executeScanModules] Fetch durations:`, fetchDurations);
 
+  // Emit scanner finding events based on results
+  emitScannerFindingEvents(tokenAddress, results, "scan");
+
   return results;
+};
+
+// ============================================================================
+// SCANNER FINDING EVENT EMISSION
+// ============================================================================
+
+/**
+ * Analyze scan results and emit events for significant findings
+ * @param {string} tokenAddress - Token address
+ * @param {object} scanResults - Complete scan results
+ * @param {string} source - Source of the scan ("scan" | "bridge")
+ */
+const emitScannerFindingEvents = (tokenAddress, scanResults, source = "scan") => {
+  const findings = {
+    snipers: [],
+    insiders: [],
+    bundles: [],
+    freshWallets: [],
+    whales: [],
+    kols: [],
+    trackedWallets: [],
+    earlyBuyers: [],
+    devAlerts: [],
+    similarTokens: [],
+  };
+
+  try {
+    // ========================================================================
+    // BUNDLE DATA (snipers, insiders, bundles, bubblemaps)
+    // ========================================================================
+    const bundleData = scanResults.bundle_data;
+    if (bundleData && !bundleData.error) {
+      // Extract from pools
+      if (bundleData.pools && Array.isArray(bundleData.pools)) {
+        for (const pool of bundleData.pools) {
+          // Emit sniper events
+          if (pool.snipers && Array.isArray(pool.snipers)) {
+            for (const sniper of pool.snipers) {
+              const wallet = sniper.wallet || sniper.address;
+              if (wallet) {
+                findings.snipers.push(wallet);
+                tokenScannerEvents.emitSniperDetected({
+                  tokenAddress,
+                  wallet,
+                  delayMs: sniper.delayMs || sniper.delay_ms,
+                  amount: sniper.amount,
+                  holdingPct: sniper.holdingPct || sniper.holding_pct,
+                  source,
+                });
+              }
+            }
+          }
+
+          // Emit insider events
+          if (pool.insiders && Array.isArray(pool.insiders)) {
+            for (const insider of pool.insiders) {
+              const wallet = insider.wallet || insider.address;
+              if (wallet) {
+                findings.insiders.push(wallet);
+                tokenScannerEvents.emitInsiderDetected({
+                  tokenAddress,
+                  wallet,
+                  holdingPct: insider.holdingPct || insider.holding_pct,
+                  amount: insider.amount,
+                  source,
+                });
+              }
+            }
+          }
+
+          // Emit bundle events
+          if (pool.bundles && Array.isArray(pool.bundles)) {
+            for (const bundle of pool.bundles) {
+              findings.bundles.push(bundle);
+              tokenScannerEvents.emitBundleDetected({
+                tokenAddress,
+                bundleId: bundle.id || bundle.bundleId,
+                walletCount: bundle.wallets?.length || bundle.walletCount,
+                totalHoldingPct: bundle.totalHoldingPct || bundle.holdingPct,
+                source,
+              });
+            }
+          }
+        }
+      }
+
+      // Emit bubblemaps cluster event if high risk detected
+      if (bundleData.bubblemaps || bundleData.bubble_map_risk) {
+        const bubblemaps = bundleData.bubblemaps || bundleData.bubble_map_risk;
+        if (bubblemaps.clusterRisk || bubblemaps.totalRisk) {
+          tokenScannerEvents.emitBubblemapsCluster({
+            tokenAddress,
+            clusterRisk: bubblemaps.clusterRisk,
+            totalRisk: bubblemaps.totalRisk || bubblemaps.risk,
+            clusters: bubblemaps.clusters,
+            source,
+          });
+        }
+      }
+    }
+
+    // ========================================================================
+    // FRESH WALLETS
+    // ========================================================================
+    const freshData = scanResults.fresh_wallets;
+    if (freshData && !freshData.error && freshData.wallets?.length > 0) {
+      for (const fresh of freshData.wallets) {
+        const wallet = fresh.address || fresh.wallet;
+        if (wallet) {
+          findings.freshWallets.push(wallet);
+          tokenScannerEvents.emitFreshWalletDetected({
+            tokenAddress,
+            wallet,
+            walletAgeDays: fresh.walletAge || fresh.wallet_age,
+            holdingPct: fresh.holdingPct || fresh.percentage,
+            source,
+          });
+        }
+      }
+    }
+
+    // ========================================================================
+    // WHALE WALLETS
+    // ========================================================================
+    const whaleData = scanResults.whale_wallets;
+    if (whaleData && !whaleData.error && whaleData.wallets?.length > 0) {
+      for (const whale of whaleData.wallets) {
+        const wallet = whale.address || whale.wallet;
+        if (wallet) {
+          findings.whales.push(wallet);
+          tokenScannerEvents.emitWhaleWalletDetected({
+            tokenAddress,
+            wallet,
+            holdingPct: whale.percentage || whale.pct,
+            balanceUsd: whale.balanceUsd || whale.usdValue,
+            source,
+          });
+        }
+      }
+    }
+
+    // ========================================================================
+    // KOL WALLETS
+    // ========================================================================
+    const kolData = scanResults.kol_wallets;
+    if (kolData && !kolData.error && kolData.wallets?.length > 0) {
+      for (const kol of kolData.wallets) {
+        const wallet = kol.address || kol.wallet;
+        if (wallet) {
+          findings.kols.push(wallet);
+          tokenScannerEvents.emitKolWalletDetected({
+            tokenAddress,
+            wallet,
+            kolName: kol.name || kol.label,
+            holdingPct: kol.holdingPct || kol.percentage,
+            source,
+          });
+        }
+      }
+    }
+
+    // ========================================================================
+    // TRACKED WALLETS
+    // ========================================================================
+    const trackedData = scanResults.tracked_wallets;
+    if (trackedData && !trackedData.error && trackedData.wallets?.length > 0) {
+      for (const tracked of trackedData.wallets) {
+        const wallet = tracked.address || tracked.wallet;
+        if (wallet) {
+          findings.trackedWallets.push(wallet);
+          tokenScannerEvents.emitTrackedWalletDetected({
+            tokenAddress,
+            wallet,
+            label: tracked.label || tracked.name,
+            holdingPct: tracked.holdingPct || tracked.percentage,
+            source,
+          });
+        }
+      }
+    }
+
+    // ========================================================================
+    // EARLY BUYERS
+    // ========================================================================
+    const earlyBuyerData = scanResults.early_buyer_wallets;
+    if (earlyBuyerData && !earlyBuyerData.error && earlyBuyerData.wallets?.length > 0) {
+      for (const buyer of earlyBuyerData.wallets) {
+        const wallet = buyer.address || buyer.wallet;
+        if (wallet) {
+          findings.earlyBuyers.push(wallet);
+          tokenScannerEvents.emitEarlyBuyerDetected({
+            tokenAddress,
+            wallet,
+            buySignature: buyer.buySignature || buyer.signature,
+            status: buyer.status,
+            pnlPercent: buyer.pnlPercent || buyer.pnl_percent,
+            source,
+          });
+        }
+      }
+    }
+
+    // ========================================================================
+    // DEV HISTORY ALERTS
+    // ========================================================================
+    const devHistory = scanResults.dev_tokens_history;
+    if (devHistory && !devHistory.error) {
+      const tokens = devHistory.tokens || [];
+      const ruggedCount = tokens.filter(t => t.isRugged || t.rugged).length;
+      
+      if (ruggedCount > 0 || devHistory.analytics?.rugCount > 0) {
+        findings.devAlerts.push({
+          rugCount: ruggedCount || devHistory.analytics?.rugCount,
+          totalTokens: tokens.length,
+        });
+        tokenScannerEvents.emitDevHistoryAlert({
+          tokenAddress,
+          devAddress: devHistory.devAddress,
+          rugCount: ruggedCount || devHistory.analytics?.rugCount || 0,
+          totalTokens: tokens.length,
+          source,
+        });
+      }
+    }
+
+    // ========================================================================
+    // SIMILAR TOKENS
+    // ========================================================================
+    const similarTokens = scanResults.similar_tokens;
+    if (similarTokens && !similarTokens.error) {
+      const tokens = similarTokens.tokens || similarTokens.matches || [];
+      const ruggedCount = tokens.filter(t => t.isRugged || t.rugged).length;
+      
+      if (ruggedCount > 0 || tokens.length > 0) {
+        findings.similarTokens = tokens;
+        tokenScannerEvents.emitSimilarTokenAlert({
+          tokenAddress,
+          similarTokens: tokens.slice(0, 5), // Limit to top 5
+          ruggedCount,
+          source,
+        });
+      }
+    }
+
+    // ========================================================================
+    // EMIT COMBINED FINDINGS SUMMARY
+    // ========================================================================
+    const hasFindings = 
+      findings.snipers.length > 0 ||
+      findings.insiders.length > 0 ||
+      findings.bundles.length > 0 ||
+      findings.freshWallets.length > 0 ||
+      findings.whales.length > 0 ||
+      findings.kols.length > 0 ||
+      findings.trackedWallets.length > 0 ||
+      findings.devAlerts.length > 0;
+
+    if (hasFindings) {
+      // Calculate a simple risk score based on findings
+      let riskScore = 0;
+      riskScore += findings.snipers.length * 10;
+      riskScore += findings.insiders.length * 15;
+      riskScore += findings.bundles.length * 20;
+      riskScore += findings.freshWallets.length * 5;
+      riskScore += findings.devAlerts.length * 25;
+      riskScore = Math.min(100, riskScore); // Cap at 100
+
+      tokenScannerEvents.emitScannerFindings({
+        tokenAddress,
+        findings: {
+          sniperCount: findings.snipers.length,
+          insiderCount: findings.insiders.length,
+          bundleCount: findings.bundles.length,
+          freshWalletCount: findings.freshWallets.length,
+          whaleCount: findings.whales.length,
+          kolCount: findings.kols.length,
+          trackedWalletCount: findings.trackedWallets.length,
+          earlyBuyerCount: findings.earlyBuyers.length,
+          devAlertsCount: findings.devAlerts.length,
+          similarTokenCount: findings.similarTokens.length,
+        },
+        riskScore,
+        source,
+      });
+
+      logger.info(`[SCANNER-EVENTS] Emitted findings for ${tokenAddress.slice(0, 8)}...`, {
+        snipers: findings.snipers.length,
+        insiders: findings.insiders.length,
+        bundles: findings.bundles.length,
+        freshWallets: findings.freshWallets.length,
+        riskScore,
+      });
+    }
+
+  } catch (error) {
+    logger.warn(`[SCANNER-EVENTS] Failed to emit finding events: ${error.message}`);
+  }
 };
 
 // ============================================================================
@@ -1153,6 +1453,9 @@ module.exports = {
   isScanActive,
   getActiveScans,
   cancelScan,
+
+  // Event emission
+  emitScannerFindingEvents,
 
   // Reactive scanning
   initializeReactiveScanning,

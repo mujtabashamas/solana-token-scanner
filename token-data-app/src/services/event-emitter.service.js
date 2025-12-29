@@ -150,6 +150,155 @@ class TokenScannerEvents extends EventEmitter {
     this.emit("whaleActivity", data);
   }
 
+  // ============================================================================
+  // SCANNER FINDING EVENTS
+  // These events are emitted when scanner modules detect significant findings
+  // ============================================================================
+
+  /**
+   * Emit sniper detected event
+   * @param {Object} data - { tokenAddress, wallet, delayMs, amount, holdingPct, source }
+   */
+  emitSniperDetected(data) {
+    this.emit("sniperDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "sniperDetected",
+    });
+  }
+
+  /**
+   * Emit insider detected event
+   * @param {Object} data - { tokenAddress, wallet, holdingPct, amount, source }
+   */
+  emitInsiderDetected(data) {
+    this.emit("insiderDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "insiderDetected",
+    });
+  }
+
+  /**
+   * Emit bundle detected event
+   * @param {Object} data - { tokenAddress, bundleId, walletCount, totalHoldingPct, source }
+   */
+  emitBundleDetected(data) {
+    this.emit("bundleDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "bundleDetected",
+    });
+  }
+
+  /**
+   * Emit bubblemaps cluster detected event
+   * @param {Object} data - { tokenAddress, clusterRisk, totalRisk, clusters, source }
+   */
+  emitBubblemapsCluster(data) {
+    this.emit("bubblemapsCluster", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "bubblemapsCluster",
+    });
+  }
+
+  /**
+   * Emit fresh wallet detected event
+   * @param {Object} data - { tokenAddress, wallet, walletAgeDays, holdingPct, source }
+   */
+  emitFreshWalletDetected(data) {
+    this.emit("freshWalletDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "freshWalletDetected",
+    });
+  }
+
+  /**
+   * Emit whale wallet detected event
+   * @param {Object} data - { tokenAddress, wallet, holdingPct, balanceUsd, source }
+   */
+  emitWhaleWalletDetected(data) {
+    this.emit("whaleWalletDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "whaleWalletDetected",
+    });
+  }
+
+  /**
+   * Emit KOL wallet detected event
+   * @param {Object} data - { tokenAddress, wallet, kolName, holdingPct, source }
+   */
+  emitKolWalletDetected(data) {
+    this.emit("kolWalletDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "kolWalletDetected",
+    });
+  }
+
+  /**
+   * Emit tracked wallet detected event
+   * @param {Object} data - { tokenAddress, wallet, label, holdingPct, source }
+   */
+  emitTrackedWalletDetected(data) {
+    this.emit("trackedWalletDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "trackedWalletDetected",
+    });
+  }
+
+  /**
+   * Emit early buyer detected event
+   * @param {Object} data - { tokenAddress, wallet, buySignature, status, pnlPercent, source }
+   */
+  emitEarlyBuyerDetected(data) {
+    this.emit("earlyBuyerDetected", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "earlyBuyerDetected",
+    });
+  }
+
+  /**
+   * Emit dev history alert event (previous rugs, etc.)
+   * @param {Object} data - { tokenAddress, devAddress, rugCount, totalTokens, source }
+   */
+  emitDevHistoryAlert(data) {
+    this.emit("devHistoryAlert", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "devHistoryAlert",
+    });
+  }
+
+  /**
+   * Emit similar token alert event
+   * @param {Object} data - { tokenAddress, similarTokens, ruggedCount, source }
+   */
+  emitSimilarTokenAlert(data) {
+    this.emit("similarTokenAlert", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "similarTokenAlert",
+    });
+  }
+
+  /**
+   * Emit combined scanner findings summary
+   * @param {Object} data - { tokenAddress, findings, riskScore, source }
+   */
+  emitScannerFindings(data) {
+    this.emit("scannerFindings", {
+      ...data,
+      timestamp: Date.now(),
+      eventType: "scannerFindings",
+    });
+  }
+
   /**
    * Get event statistics
    * @returns {Object} Current statistics
@@ -169,6 +318,19 @@ class TokenScannerEvents extends EventEmitter {
         liquidityAlert: this.listenerCount("liquidityAlert"),
         riskAlert: this.listenerCount("riskAlert"),
         whaleActivity: this.listenerCount("whaleActivity"),
+        // Scanner finding events
+        sniperDetected: this.listenerCount("sniperDetected"),
+        insiderDetected: this.listenerCount("insiderDetected"),
+        bundleDetected: this.listenerCount("bundleDetected"),
+        bubblemapsCluster: this.listenerCount("bubblemapsCluster"),
+        freshWalletDetected: this.listenerCount("freshWalletDetected"),
+        whaleWalletDetected: this.listenerCount("whaleWalletDetected"),
+        kolWalletDetected: this.listenerCount("kolWalletDetected"),
+        trackedWalletDetected: this.listenerCount("trackedWalletDetected"),
+        earlyBuyerDetected: this.listenerCount("earlyBuyerDetected"),
+        devHistoryAlert: this.listenerCount("devHistoryAlert"),
+        similarTokenAlert: this.listenerCount("similarTokenAlert"),
+        scannerFindings: this.listenerCount("scannerFindings"),
         error: this.listenerCount("error"),
       },
     };

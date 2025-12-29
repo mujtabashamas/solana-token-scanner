@@ -709,8 +709,78 @@ async function getAggregatedHolders(
   }
 }
 
+/**
+ * Get holders chart data directly from API with optional parameters
+ * Matches Solana Tracker API: GET /holders/chart/{token}
+ * @param {string} token - Token address
+ * @param {Object} options - Query options
+ * @param {string} [options.type='1d'] - Time interval (e.g., '1s', '1m', '1h', '1d')
+ * @param {number} [options.time_from] - Start time (Unix timestamp in seconds)
+ * @param {number} [options.time_to] - End time (Unix timestamp in seconds)
+ * @returns {Promise<Object>} Holders chart data
+ */
+async function getHoldersChart(token, options = {}) {
+  try {
+    const { type = "1d", time_from, time_to } = options;
+
+    logger.debug("Fetching holders chart", {
+      tokenAddress: token.slice(0, 8) + "...",
+      type,
+      time_from,
+      time_to,
+    });
+
+    const holdersChart = await client.getHoldersChart(
+      token,
+      type,
+      time_from,
+      time_to
+    );
+
+    const holders = holdersChart?.holders || [];
+
+    if (!holders || holders.length === 0) {
+      return {
+        status: true,
+        data: { holders: [] },
+        message: "No holders data available",
+      };
+    }
+
+    // Sort by time ascending
+    const sortedHolders = holders.sort((a, b) => a.time - b.time);
+
+    return {
+      status: true,
+      data: { holders: sortedHolders },
+      message: "Holders chart data fetched successfully",
+    };
+  } catch (error) {
+    logger.error("Error fetching holders chart", error);
+
+    if (
+      error.message?.includes("No holders data found") ||
+      error.message?.includes("404")
+    ) {
+      return {
+        status: true,
+        data: { holders: [] },
+        message: "No holders data available",
+      };
+    }
+
+    return {
+      status: false,
+      data: null,
+      message: error.message || "Failed to fetch holders chart",
+      error: error.message,
+    };
+  }
+}
+
 module.exports = {
   getAggregatedHolders,
+  getHoldersChart,
   saveHoldersChartToDB,
   loadHoldersChartFromDB,
 };
