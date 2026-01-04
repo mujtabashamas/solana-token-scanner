@@ -14,6 +14,7 @@ const { getAggregatedHolders } = require("./holders.service");
 const watchlistManager = require("./watchlist-manager.service");
 const tokenScanner = require("./token-scanner.service");
 const { scannerRealtimeBridge } = require("./scanner-realtime-bridge.service");
+const { getWalletListsForScan } = require("./wallet-lists.service");
 
 // Initialize Solana Tracker client
 const client = new Client({
@@ -339,8 +340,14 @@ const handleSubscribeMessage = async (clientId, message) => {
           `[TOKEN-SCANNER-WS] First client subscribed to ${tokenAddress.slice(0, 8)}..., starting scan`
         );
 
-        // Start scan asynchronously (don't wait)
-        tokenScanner.scanToken(tokenAddress, { skipIfActive: true })
+        // Fetch KOL and tracked wallet lists, then start scan
+        getWalletListsForScan()
+          .then(({ kolList, trackedList }) => {
+            console.log(
+              `[TOKEN-SCANNER-WS] Starting scan with ${kolList.length} KOL wallets, ${trackedList.length} tracked wallets`
+            );
+            return tokenScanner.scanToken(tokenAddress, { skipIfActive: true, kolList, trackedList });
+          })
           .then((result) => {
             // Broadcast scan completion to all clients
             broadcastScanStatus(tokenAddress, {

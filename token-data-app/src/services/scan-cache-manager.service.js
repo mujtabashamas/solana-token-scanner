@@ -11,6 +11,7 @@
 const { createLogger } = require("../utils/logger");
 const tokenStreamManager = require("./token-stream-manager.service");
 const tokenScannerEvents = require("./event-emitter.service");
+const { getWalletListsForScan } = require("./wallet-lists.service");
 const CONFIG = require("../config");
 
 const logger = createLogger("SCAN-CACHE-MANAGER");
@@ -461,8 +462,18 @@ class ScanCacheManager {
     try {
       logger.debug(`Processing queued scan for ${tokenAddress.slice(0, 8)}...`);
       
+      // Fetch wallet lists if not provided
+      let { kolList, trackedList } = options;
+      if (!kolList || !trackedList) {
+        const walletLists = await getWalletListsForScan();
+        kolList = kolList || walletLists.kolList;
+        trackedList = trackedList || walletLists.trackedList;
+      }
+      
       const result = await this.scannerService.scanToken(tokenAddress, {
         ...options,
+        kolList,
+        trackedList,
         forceRescan: true,
         skipIfActive: true,
       });
@@ -708,8 +719,18 @@ class ScanCacheManager {
     this.markScanning(tokenAddress);
     
     try {
+      // Fetch wallet lists if not provided
+      let { kolList, trackedList } = options;
+      if (!kolList || !trackedList) {
+        const walletLists = await getWalletListsForScan();
+        kolList = kolList || walletLists.kolList;
+        trackedList = trackedList || walletLists.trackedList;
+      }
+      
       const result = await this.scannerService.scanToken(tokenAddress, {
         ...options,
+        kolList,
+        trackedList,
         forceRescan: true,
       });
       

@@ -12,6 +12,7 @@ const Token = require("../entities/token.entity");
 const TokenWatchlist = require("../entities/tokenWatchlist.entity");
 const tokenService = require("./token.service");
 const tokenScanner = require("./token-scanner.service");
+const { getWalletListsForScan } = require("./wallet-lists.service");
 const TokenScannerWebSocketUpdater = require("./websocket-token-updater.service");
 const periodicTokenDataService = require("./periodic-token-data.service");
 const { getAggregatedHolders } = require("./holders.service");
@@ -389,9 +390,15 @@ const handleSubscribeMessage = async (clientId, message) => {
           `[TOKEN-SCANNER-WS] 🚀 First client subscribed to ${tokenAddress.slice(0, 8)}..., starting scan`
         );
 
-        // Start scan asynchronously (don't wait)
-        // Force rescan to ensure we get real-time module progress events
-        tokenScanner.scanToken(tokenAddress, { skipIfActive: true, forceRescan: true })
+        // Fetch KOL and tracked wallet lists, then start scan
+        getWalletListsForScan()
+          .then(({ kolList, trackedList }) => {
+            console.log(
+              `[TOKEN-SCANNER-WS] Starting scan with ${kolList.length} KOL wallets, ${trackedList.length} tracked wallets`
+            );
+            // Force rescan to ensure we get real-time module progress events
+            return tokenScanner.scanToken(tokenAddress, { skipIfActive: true, forceRescan: true, kolList, trackedList });
+          })
           .then((result) => {
             console.log(
               `[TOKEN-SCANNER-WS] ✅ Scan completed for ${tokenAddress.slice(0, 8)}...`,
